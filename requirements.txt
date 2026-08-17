@@ -1,0 +1,8 @@
+# Python 3.10+
+# Everything else the project imports is standard library
+# (asyncio, csv, json, collections, difflib, math, re, textwrap, ...).
+
+openai>=1.30.0        # async client, used against every OpenAI-compatible endpoint
+websockets>=12.0      # bridge with the Garry's Mod Lua side
+python-dotenv>=1.0.0  # loads .env
+colorama>=0.4.6       # coloured console traces on Windows

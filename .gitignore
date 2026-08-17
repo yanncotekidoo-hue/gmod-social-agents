@@ -1,0 +1,29 @@
+# Secrets -- never commit
+.env
+*.key
+*.pem
+
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# Runtime state, regenerated on every run
+memory_storage/
+chroma_npc_memory/
+fiches_relationnelles.json
+
+# Raw LLM traffic logs (hundreds of MB, not publishable as-is)
+logs_simulation/
+logs_simulation_*.txt
+
+# Local outputs
+output/
+downloads/
+tmp/
+
+# OS
+Thumbs.db
+desktop.ini
+.DS_Store

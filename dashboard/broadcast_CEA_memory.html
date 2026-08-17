@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Xavier - Agent Monitoring</title>
+    <style>
+        body { background-color: #1e1e2e; color: #cdd6f4; font-family: monospace; margin: 0; padding: 20px; }
+        h1 { color: #89b4fa; border-bottom: 1px solid #45475a; padding-bottom: 10px; margin-bottom: 0; }
+
+        /* --- Global control bar --- */
+        .toolbar { display: flex; align-items: center; gap: 12px; margin: 14px 0 18px 0; flex-wrap: wrap; }
+        .status-dot { width: 11px; height: 11px; border-radius: 50%; background: #f38ba8; box-shadow: 0 0 6px #f38ba8; transition: background .3s; }
+        .status-dot.on { background: #a6e3a1; box-shadow: 0 0 6px #a6e3a1; }
+        .status-text { font-size: 13px; color: #a6adc8; }
+        .spacer { flex: 1; }
+
+        button.btn { font-family: monospace; font-size: 12px; cursor: pointer; border: 1px solid #45475a;
+            background: #313244; color: #cdd6f4; padding: 7px 14px; border-radius: 6px; transition: all .15s; }
+        button.btn:hover { background: #45475a; }
+        button.btn:disabled { opacity: .4; cursor: not-allowed; }
+        button.btn-danger { border-color: #f38ba8; color: #f38ba8; }
+        button.btn-danger:hover { background: #f38ba8; color: #1e1e2e; }
+        button.btn-mini { font-size: 11px; padding: 4px 10px; border-color: #fab387; color: #fab387; }
+        button.btn-mini:hover { background: #fab387; color: #1e1e2e; }
+        button.btn-sim { border-color: #a6e3a1; color: #a6e3a1; font-weight: bold; }
+        button.btn-sim:hover { background: #a6e3a1; color: #1e1e2e; }
+        button.btn-sim.sim-on { background: #a6e3a1; color: #1e1e2e; border-color: #a6e3a1; }
+        button.btn-sim.sim-on:hover { background: #94d68f; }
+
+        button.btn-spawn { border-color: #f9e2af; color: #f9e2af; font-weight: bold; }
+        button.btn-spawn:hover { background: #f9e2af; color: #1e1e2e; }
+
+        button.btn-export { border-color: #94e2d5; color: #94e2d5; }
+        button.btn-export:hover { background: #94e2d5; color: #1e1e2e; }
+
+        button.btn-invis { border-color: #cba6f7; color: #cba6f7; font-weight: bold; }
+        button.btn-invis:hover { background: #cba6f7; color: #1e1e2e; }
+        button.btn-invis.invis-on { background: #cba6f7; color: #1e1e2e; border-color: #cba6f7; }
+        button.btn-invis.invis-on:hover { background: #b891ec; }
+
+        select.perso-select { font-family: monospace; font-size: 12px; cursor: pointer; margin-left: 6px;
+            background: #313244; color: #cba6f7; border: 1px solid #cba6f7; border-radius: 6px; padding: 4px 8px; }
+        select.perso-select:hover { background: #45475a; }
+        .perso-badge { display: inline-block; font-size: 12px; margin-left: 10px; padding: 2px 10px;
+            border-radius: 12px; background: #2a2440; color: #cba6f7; border: 1px solid #cba6f7;
+            vertical-align: middle; font-weight: normal; }
+
+        /* --- Main tabs (Dashboard / LLM calls) --- */
+        .main-tabs { display: flex; gap: 6px; border-bottom: 1px solid #45475a; margin-bottom: 18px; }
+        .main-tab { font-family: monospace; font-size: 13px; cursor: pointer; border: 1px solid #313244;
+            border-bottom: none; background: #181825; color: #a6adc8; padding: 9px 18px; border-radius: 8px 8px 0 0; }
+        .main-tab.active { background: #313244; color: #89b4fa; font-weight: bold; }
+
+        .bot-container { border: 1px solid #313244; border-radius: 8px; margin-bottom: 20px; padding: 15px; background-color: #181825; }
+        .bot-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+        .bot-header h2 { margin: 0; font-size: 18px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .panel { background-color: #11111b; border: 1px solid #313244; padding: 10px; border-radius: 5px; height: 300px; overflow-y: auto; }
+        h3 { margin-top: 0; color: #f38ba8; font-size: 14px; text-transform: uppercase; }
+        .log-entry { margin-bottom: 8px; font-size: 12px; border-bottom: 1px dashed #313244; padding-bottom: 5px; }
+        .notepad { color: #a6e3a1; font-weight: bold; }
+        .health { color: #fab387; }
+        .directive { background: #11111b; border-left: 3px solid #cba6f7; color: #cba6f7; font-size: 13px;
+            padding: 8px 12px; border-radius: 4px; margin-bottom: 12px; font-style: italic; }
+
+        /* --- LLM call inspector --- */
+        .insp-bot-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+        .insp-bot-tab { font-size: 12px; cursor: pointer; border: 1px solid #313244; background: #181825;
+            color: #a6adc8; padding: 6px 14px; border-radius: 6px; }
+        .insp-bot-tab.active { background: #313244; color: #89b4fa; border-color: #89b4fa; font-weight: bold; }
+
+        .insp-layout { display: grid; grid-template-columns: 300px 1fr; gap: 16px; align-items: start; }
+        .insp-list { background: #181825; border: 1px solid #313244; border-radius: 8px; padding: 8px;
+            max-height: 78vh; overflow-y: auto; }
+        .insp-list-title { font-size: 11px; color: #6c7086; text-transform: uppercase; letter-spacing: .5px;
+            padding: 4px 6px 8px; }
+        .call-item { border: 1px solid #313244; border-radius: 6px; padding: 8px 10px; margin-bottom: 7px;
+            cursor: pointer; background: #11111b; transition: all .12s; }
+        .call-item:hover { border-color: #585b70; }
+        .call-item.active { border-color: #89b4fa; background: #1c2030; }
+        .call-item .seq { font-size: 11px; color: #6c7086; }
+        .call-item .time { float: right; font-size: 11px; color: #6c7086; }
+        .badge { display: inline-block; font-size: 10px; padding: 2px 7px; border-radius: 10px; margin-top: 5px;
+            text-transform: uppercase; letter-spacing: .4px; }
+        .badge-reactif { background: #1e3a2a; color: #a6e3a1; border: 1px solid #a6e3a1; }
+        .badge-strat { background: #2e2545; color: #cba6f7; border: 1px solid #cba6f7; }
+        .badge-err { background: #3a1e24; color: #f38ba8; border: 1px solid #f38ba8; }
+        .lat { font-size: 10px; color: #fab387; margin-left: 6px; }
+
+        .insp-detail { background: #181825; border: 1px solid #313244; border-radius: 8px; padding: 16px;
+            max-height: 82vh; overflow-y: auto; }
+        .msg-block { margin-bottom: 14px; border: 1px solid #313244; border-radius: 6px; overflow: hidden; }
+        .msg-head { padding: 7px 12px; font-size: 12px; font-weight: bold; letter-spacing: .4px;
+            display: flex; justify-content: space-between; align-items: center; }
+        .msg-head .role-tag { font-size: 10px; color: #6c7086; font-weight: normal; }
+        .h-system { background: #1c2438; color: #89b4fa; }
+        .h-telemetry { background: #14302e; color: #94e2d5; }
+        .h-memory { background: #2a2440; color: #cba6f7; }
+        .h-assistant { background: #2e2a18; color: #f9e2af; }
+        .h-dialogue { background: #2a1f2a; color: #f5c2e7; }
+        .h-response { background: #1e3a2a; color: #a6e3a1; }
+        .msg-body { padding: 0; background: #11111b; }
+        .msg-body pre { margin: 0; padding: 12px; font-size: 12px; line-height: 1.5; white-space: pre-wrap;
+            word-break: break-word; color: #cdd6f4; }
+        .msg-prefix { padding: 10px 12px; font-size: 12px; color: #a6adc8; white-space: pre-wrap;
+            border-bottom: 1px dashed #313244; line-height: 1.5; }
+        .json-key { color: #89b4fa; }
+        .json-str { color: #a6e3a1; }
+        .json-num { color: #fab387; }
+        .json-bool { color: #cba6f7; }
+        .json-null { color: #6c7086; }
+        details > summary { cursor: pointer; padding: 10px 12px; color: #89b4fa; font-size: 12px; user-select: none; }
+        details[open] > summary { border-bottom: 1px dashed #313244; }
+        .empty-hint { color: #6c7086; font-size: 13px; padding: 30px; text-align: center; }
+
+        /* --- Metrics panel (quantitative tracking of the simulation) --- */
+        .metric-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin-bottom: 18px; }
+        .tile { background: #181825; border: 1px solid #313244; border-radius: 8px; padding: 10px 12px; }
+        .tile .t-label { font-size: 10px; color: #6c7086; text-transform: uppercase; letter-spacing: .5px; }
+        .tile .t-value { font-size: 22px; font-weight: bold; color: #89b4fa; margin-top: 2px; }
+        .tile .t-sub { font-size: 11px; color: #a6adc8; margin-top: 2px; }
+        .tile.t-red .t-value { color: #f38ba8; }
+        .tile.t-green .t-value { color: #a6e3a1; }
+        .tile.t-orange .t-value { color: #fab387; }
+        .tile.t-purple .t-value { color: #cba6f7; }
+        .metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+        .metric-panel { background: #181825; border: 1px solid #313244; border-radius: 8px; padding: 14px; }
+        .metric-panel h3 { color: #89b4fa; }
+        table.mtable { width: 100%; border-collapse: collapse; font-size: 12px; }
+        table.mtable th { text-align: left; color: #6c7086; font-size: 10px; text-transform: uppercase;
+            letter-spacing: .4px; padding: 4px 6px; border-bottom: 1px solid #313244; }
+        table.mtable td { padding: 4px 6px; border-bottom: 1px dashed #26263a; }
+        .hbar { display: inline-block; height: 9px; border-radius: 4px; background: #89b4fa; vertical-align: middle; }
+        .hbar.red { background: #f38ba8; } .hbar.green { background: #a6e3a1; }
+        .hbar.orange { background: #fab387; } .hbar.purple { background: #cba6f7; }
+        .dead-row { color: #6c7086; text-decoration: line-through; }
+        .mort-tag { color: #f38ba8; font-weight: bold; text-decoration: none; display: inline-block; }
+        svg.mchart { width: 100%; height: 150px; background: #11111b; border: 1px solid #26263a; border-radius: 6px; }
+
+        /* --- Notification (toast) --- */
+        #toast { position: fixed; bottom: 20px; right: 20px; background: #181825; border: 1px solid #a6e3a1;
+            color: #a6e3a1; padding: 12px 18px; border-radius: 8px; font-size: 13px; max-width: 380px;
+            opacity: 0; transform: translateY(10px); transition: all .25s; pointer-events: none; z-index: 50; }
+        #toast.show { opacity: 1; transform: translateY(0); }
+    </style>
+</head>
+<body>
+    <h1>Real-time telemetry</h1>
+
+    <div class="toolbar">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText" class="status-text">Connecting to the Python server…</span>
+        <select id="traitsSel" class="perso-select" disabled onchange="setTraits(this.value)"
+            title="EXPERIMENTAL CONDITION. Overwrites the twelve psychometric scores AND supplies the condition's own behavioural directives — 🧪 the same profile for everyone, or 🔬 one profile per village (split). Names, personal history, village, relations and trade stay identical either way (ceteris paribus). Takes effect for the personas assigned at the NEXT spawn: pick, then spawn, then run.">
+        </select>
+        <button id="spawnBtn" class="btn btn-spawn" disabled onclick="spawnAgents()"
+            title="Spawns the WHOLE population in game in one click, each persona in the zone its role puts it in at t0: the fishermen on the shore, the cook in the house, the quartermasters at the warehouse, the woodcutters already in the woods. Starts a run: any agent still alive is removed first and the population is drawn again (memories on disk are NOT erased).">
+            🧍 Spawn the agents
+        </button>
+        <button id="simBtn" class="btn btn-sim" disabled onclick="toggleSimulation()">
+            ▶ Start the simulation
+        </button>
+        <button id="invisBtn" class="btn btn-invis" disabled onclick="toggleInvisible()"
+            title="When active: the agents no longer perceive you (absent from their telemetry and from their prompt). Your chat messages (global /y or private /d) become their own intuitions, obeyed without discussion.">
+            👁 Become invisible to the agents
+        </button>
+        <button id="exportBtn" class="btn btn-export" disabled onclick="exportLogs()"
+            title="Downloads the COMPLETE journal of the session: for every LLM call, everything the agent received before acting (system prompt, RAG memories, telemetry, feedback, dialogue) and its answer. Uncapped, unlike the LLM calls tab.">
+            📥 Export the logs
+        </button>
+        <button id="exportMetricsBtn" class="btn btn-export" onclick="exportMetrics()"
+            title="Downloads a SELF-CONTAINED HTML file: the rendered Metrics tab (tiles, survival curve, tables) + the raw data (snapshot + history) embedded as JSON. Readable offline with no server, and analysable by analyse_metriques.py. 100% browser-side: works even if the Python server is stopped.">
+            📊 Export the metrics
+        </button>
+        <button id="exportHistBtn" class="btn btn-export" disabled onclick="exportMetricsCsv()"
+            title="Downloads the metrics of the WHOLE run as spreadsheet files (CSV): one row per 10 s tick for the run, one row per tick and per agent (HP, stamina, inventory, weapon, zone, action), one row per tick and per finite zone stock. Read from the server-side journal, so nothing is missing even if this page was opened late or reloaded.">
+            🧮 Export the history (CSV)
+        </button>
+        <span class="spacer"></span>
+        <button id="resetAllBtn" class="btn btn-danger" disabled onclick="resetMemory('all')">
+            ⟳ Reset ALL the memory
+        </button>
+    </div>
+
+    <div class="main-tabs">
+        <div class="main-tab active" id="tab-dashboard" onclick="switchMainTab('dashboard')">📊 Dashboard</div>
+        <div class="main-tab" id="tab-inspector" onclick="switchMainTab('inspector')">🔬 LLM calls</div>
+        <div class="main-tab" id="tab-metrics" onclick="switchMainTab('metrics')">📈 Metrics</div>
+    </div>
+
+    <div id="dashboard">Waiting for a connection to the Python server...</div>
+    <div id="inspector" style="display:none;"></div>
+    <div id="metrics" style="display:none;"></div>
+    <div id="toast"></div>
+
+    <script>
+        let ws;
+        let connected = false;
+        let latestData = {};                 // latest state received from the server
+        let activeMainTab = "dashboard";     // current main tab
+        let inspSelectedBot = null;          // bot selected in the inspector
+        let inspSelectedSeq = null;          // call (seq) selected in the inspector
+        let simLancee = false;               // simulation start state (button)
+        let joueurInvisible = false;         // player invisibility state (button)
+        let lastMetrics = null;              // latest metrics snapshot received from the server
+        let metricsHistory = [];             // time series of the snapshots (curves)
+
+        // --- SIMULATION CHRONOMETER ---
+        // The server owns the clock (it starts on the ▶ click and freezes on pause)
+        // but only pushes it every 10 s: we keep the last sync and advance it locally
+        // every second, so the display is exact to the second at any moment.
+        let simClock = { base: 0, at: Date.now(), running: false };
+
+        function simClockNow() {
+            return simClock.base + (simClock.running ? (Date.now() - simClock.at) / 1000 : 0);
+        }
+
+        function formatChrono(s) {
+            s = Math.max(0, Math.floor(s));
+            const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60;
+            return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0");
+        }
+
+        function syncSimClock(secondes, running) {
+            simClock = { base: (secondes != null ? secondes : simClockNow()), at: Date.now(), running: !!running };
+            const el = document.getElementById("simClock");
+            if (el) el.textContent = formatChrono(simClockNow());
+        }
+
+        setInterval(() => {
+            const el = document.getElementById("simClock");
+            if (el) el.textContent = formatChrono(simClockNow());
+        }, 1000);
+
+        function setStatus(ok, text) {
+            connected = ok;
+            document.getElementById("statusDot").classList.toggle("on", ok);
+            document.getElementById("statusText").textContent = text;
+            document.getElementById("resetAllBtn").disabled = !ok;
+            document.getElementById("exportBtn").disabled = !ok;
+            document.getElementById("exportHistBtn").disabled = !ok;
+            document.getElementById("spawnBtn").disabled = !ok;
+            updateSimButton();
+            updateInvisibleButton();
+            renderTraits();
+        }
+
+        // Asks the server for the COMPLETE journal of the session (every LLM call
+        // with its full prompt) then downloads it as .txt on arrival.
+        function exportLogs() {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            ws.send(JSON.stringify({ type: "command", action: "export_logs" }));
+            showToast("Preparing the log export…");
+        }
+
+        function telechargerTexte(nom, contenu, mime) {
+            const blob = new Blob([contenu], { type: (mime || "text/plain") + ";charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = nom;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function telechargerLogs(data) {
+            if (!data.ok) { showToast("✗ " + data.message, true); return; }
+            telechargerTexte(data.filename || "logs_simulation.txt", data.contenu);
+            showToast("✓ " + data.message);
+        }
+
+        // Asks the server for the metrics of the WHOLE run (its own journal, not the
+        // capped in-memory series of this page) and saves the CSV tables it returns.
+        function exportMetricsCsv() {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            ws.send(JSON.stringify({ type: "command", action: "export_metrics_csv" }));
+            showToast("Preparing the metrics history…");
+        }
+
+        function telechargerMetriquesCsv(data) {
+            if (!data.ok) { showToast("✗ " + data.message, true); return; }
+            (data.files || []).forEach(f => telechargerTexte(f.filename, f.contenu, "text/csv"));
+            showToast("✓ " + data.message);
+        }
+
+        // Exports the Metrics tab as a SELF-CONTAINED HTML file: the rendered view
+        // (same tiles/curve/tables as the tab) + the raw data embedded in a JSON
+        // island (id="metrics-data") for analyse_metriques.py. 100% browser-side:
+        // no dependency on the server at click time.
+        function exportMetrics() {
+            if (!lastMetrics) { showToast("No metrics snapshot received — nothing to export.", true); return; }
+            renderMetrics(true);  // guarantees an up-to-date render even if the tab is hidden
+            const payload = {
+                format: "gmod_sim_metrics", version: 1,
+                exported_at: new Date().toISOString(),
+                snapshot: lastMetrics,
+                history: metricsHistory
+            };
+            // "</" escaped so no value can close the <script> island
+            const json = JSON.stringify(payload).replace(/<\//g, "<\\/");
+            const css = document.querySelector("style").textContent;
+            const stamp = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 15).replace(/^(\d{8})/, "$1_");
+            const doc = `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Simulation metrics — export ${payload.exported_at}</title>
+<style>${css}</style></head>
+<body>
+<h1>Simulation metrics — offline export</h1>
+<div class="status-text" style="margin-bottom:12px">Exported on ${payload.exported_at} — raw data embedded (JSON island <code>#metrics-data</code>, readable by analyse_metriques.py)</div>
+<div id="metrics">${document.getElementById("metrics").innerHTML}</div>
+<script type="application/json" id="metrics-data">${json}<\/script>
+</body></html>`;
+            const blob = new Blob([doc], { type: "text/html;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "metriques_" + stamp + ".html";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+            showToast("✓ Metrics exported (self-contained HTML).");
+        }
+
+        // Spawns the whole population in game, each persona in the zone its role
+        // puts it in. Destructive on the CURRENT run (the surviving agents are
+        // removed and the population is drawn again), hence the confirmation.
+        function spawnAgents() {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            if (!confirm("Spawn the whole population in game?\n\nAny agent still alive is removed and the "
+                       + "population starts over, each one placed by role. The memories on disk are kept.")) return;
+            ws.send(JSON.stringify({ type: "command", action: "spawn_agents" }));
+            showToast("Spawn ordered…");
+        }
+
+        // TRAIT PROFILE = the experimental condition of a run. The catalogue comes
+        // from the server (TRAIT_PROFILES), never hardcoded here: adding a profile
+        // server-side is enough for it to appear in the selector.
+        let traitProfil = "", traitProfils = [];
+
+        function setTraits(v) {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            ws.send(JSON.stringify({ type: "command", action: "set_traits", profile: v }));
+        }
+
+        function renderTraits() {
+            const s = document.getElementById("traitsSel");
+            if (!s) return;
+            s.disabled = !connected;
+            s.innerHTML = `<option value="">🎭 Original personas (baseline)</option>`
+                // A split is NOT uniform: it assigns the profile BY VILLAGE, so it
+                // must not read "All personas → …" or the operator believes the
+                // whole population carries one disposition.
+                + traitProfils.map(p => p.startsWith("split_")
+                    ? `<option value="${p}">🔬 One village against the other → ${p}</option>`
+                    : `<option value="${p}">🧪 All personas → ${p}</option>`).join("");
+            s.value = traitProfil;
+        }
+
+        // Toggles the start of the simulation: every already-spawned bot "comes to
+        // life" at the same time (the server wakes them collectively).
+        function toggleSimulation() {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            ws.send(JSON.stringify({ type: "command", action: "toggle_simulation", lancee: !simLancee }));
+        }
+
+        function updateSimButton() {
+            const b = document.getElementById("simBtn");
+            if (!b) return;
+            b.disabled = !connected;
+            b.textContent = simLancee ? "⏸ Simulation running — pause it" : "▶ Start the simulation";
+            b.classList.toggle("sim-on", simLancee);
+        }
+
+        // Toggles the player's invisibility towards the agents.
+        function toggleInvisible() {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            ws.send(JSON.stringify({ type: "command", action: "set_invisible", invisible: !joueurInvisible }));
+        }
+
+        function updateInvisibleButton() {
+            const b = document.getElementById("invisBtn");
+            if (!b) return;
+            b.disabled = !connected;
+            b.textContent = joueurInvisible ? "🙈 Invisible — become visible again" : "👁 Become invisible to the agents";
+            b.classList.toggle("invis-on", joueurInvisible);
+        }
+
+        let toastTimer = null;
+        function showToast(message, isError) {
+            const t = document.getElementById("toast");
+            t.textContent = message;
+            t.style.borderColor = isError ? "#f38ba8" : "#a6e3a1";
+            t.style.color = isError ? "#f38ba8" : "#a6e3a1";
+            t.classList.add("show");
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.remove("show"), 4000);
+        }
+
+        // FINITE ZONE STOCKS. prompt() rather than inline inputs on purpose: the
+        // metrics panel is fully re-rendered every 10s, which would wipe anything
+        // half-typed in a field.
+        function setStock(zone, res, actuel) {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            const v = prompt("Units of « " + res + " » left in « " + zone + " »\n" +
+                             "(-1 = unlimited, 0 = zone dead for this resource)", actuel);
+            if (v === null || v.trim() === "") return;
+            ws.send(JSON.stringify({ type: "command", action: "set_stock",
+                                     zone: zone, resource: res, amount: parseInt(v, 10) }));
+        }
+
+        // The two pickers live outside the panel's HTML because it is re-rendered
+        // every 10s: kept here, a selection survives the redraw.
+        let stockZonePick = "", stockResPick = "";
+        function onStockPick(kind, v) {
+            if (kind === "zone") { stockZonePick = v; return; }
+            // The resource decides which zones are "harvest zones" (fish -> Beach,
+            // wood -> the forests), so the zone list is redrawn at once instead of
+            // waiting up to 10s for the next snapshot.
+            stockResPick = v;
+            if (lastMetrics && activeMainTab === "metrics") renderMetrics(true);
+        }
+
+        function addStock() {
+            if (!stockZonePick || !stockResPick) { showToast("Pick a zone AND a resource first.", true); return; }
+            setStock(stockZonePick, stockResPick, "50");
+        }
+
+        function setPersonality(botId, cle) {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            ws.send(JSON.stringify({ type: "command", action: "set_personality", bot_id: botId, personnalite: cle }));
+            showToast("Personality of agent " + botId + " → " + cle + "…");
+        }
+
+        // COMPLETE reset of the bot's memory + (re)assignment of the persona chosen in the menu.
+        function resetWithPersonality(botId) {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            const sel = document.querySelector('select.perso-select[data-bot="' + botId + '"]');
+            const cle = sel ? sel.value : "default";
+            if (!confirm("Reset ALL the memory of agent " + botId +
+                " and assign it the personality « " + cle + " »?\nThis action is irreversible.")) return;
+            ws.send(JSON.stringify({ type: "command", action: "reset_personality", bot_id: botId, personnalite: cle }));
+            showToast("Reset + personality « " + cle + " » sent (" + botId + ")…");
+        }
+
+        function resetMemory(botId) {
+            if (!connected) { showToast("Server not connected.", true); return; }
+            const cible = (botId === "all")
+                ? "ALL the memory of ALL the agents"
+                : "the memory of agent " + botId;
+            if (!confirm("Confirm the reset of " + cible + "?\nThis action is irreversible (long term RAG + telemetry + state).")) return;
+            ws.send(JSON.stringify({ type: "command", action: "reset_memory", bot_id: botId }));
+            showToast("Reset request sent (" + botId + ")…");
+        }
+
+        function connect() {
+            ws = new WebSocket("ws://127.0.0.1:8766");
+
+            ws.onopen = () => {
+                setStatus(true, "Connected to the server (port 8766).");
+            };
+            ws.onerror = () => {
+                setStatus(false, "Connection error to the UI server (port 8766).");
+            };
+            ws.onclose = () => {
+                setStatus(false, "Disconnected — retrying in 2 s…");
+                setTimeout(connect, 2000);
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                if (data.__ui_event__) {
+                    if (data.__ui_event__ === "reset_done") showToast("✓ " + data.message);
+                    else if (data.__ui_event__ === "perso_done") showToast((data.ok ? "✓ " : "✗ ") + data.message, !data.ok);
+                    // syncSimClock(null, …) keeps the elapsed seconds and only flips
+                    // run/pause: the chronometer reacts AT THE CLICK, without waiting
+                    // for the next 10s snapshot.
+                    else if (data.__ui_event__ === "sim_state") { simLancee = !!data.lancee; syncSimClock(null, simLancee); updateSimButton(); }
+                    else if (data.__ui_event__ === "sim_done") { simLancee = !!data.lancee; syncSimClock(null, simLancee); updateSimButton(); showToast(data.message); }
+                    else if (data.__ui_event__ === "invisible_state") { joueurInvisible = !!data.invisible; updateInvisibleButton(); }
+                    else if (data.__ui_event__ === "invisible_done") { joueurInvisible = !!data.invisible; updateInvisibleButton(); showToast(data.message); }
+                    else if (data.__ui_event__ === "logs_export") telechargerLogs(data);
+                    else if (data.__ui_event__ === "metrics_csv_export") telechargerMetriquesCsv(data);
+                    else if (data.__ui_event__ === "stock_done") showToast((data.ok ? "✓ " : "✗ ") + data.message, !data.ok);
+                    else if (data.__ui_event__ === "spawn_done") showToast((data.ok ? "✓ " : "✗ ") + data.message, !data.ok);
+                    else if (data.__ui_event__ === "traits_state") { traitProfil = data.profil || ""; traitProfils = data.profils_dispo || []; renderTraits(); }
+                    else if (data.__ui_event__ === "traits_done") showToast((data.ok ? "✓ " : "✗ ") + data.message, !data.ok);
+                    else if (data.__ui_event__ === "metrics") {
+                        lastMetrics = data.data;
+                        syncSimClock(data.data.duree_s, data.data.sim_en_cours);  // authoritative resync
+                        metricsHistory.push({ t: Date.now(), vivants: data.data.population.vivants,
+                                              morts: data.data.population.morts,
+                                              ressources: data.data.ressources || {},
+                                              degats: data.data.degats_events || 0,
+                                              chat: (data.data.chat || {}).total || 0,
+                                              // VITALS over time: the aggregate + one row
+                                              // per bot, so the export carries the VARIATION
+                                              // of HP/stamina/inventory, not just the last value.
+                                              vitals: data.data.vitals || {},
+                                              // ZONE STOCKS over time: what is left
+                                              // where, tick by tick, so the export
+                                              // carries the depletion curve and not
+                                              // just the final state.
+                                              stocks: data.data.stocks || [],
+                                              bots: (data.data.population.detail || []).map(b => ({
+                                                  id: b.bot_id, pv: b.pv, stamina: b.stamina,
+                                                  inv: b.inv_total, mort: b.mort })) });
+                        if (metricsHistory.length > 720) metricsHistory.shift();  // ~2h at 10s/pt
+                        if (activeMainTab === "metrics") renderMetrics();
+                    }
+                    return;
+                }
+                latestData = data;
+                render();
+            };
+        }
+
+        // ====================================================================
+        // MAIN TABS
+        // ====================================================================
+        function switchMainTab(tab) {
+            activeMainTab = tab;
+            for (const t of ["dashboard", "inspector", "metrics"]) {
+                document.getElementById("tab-" + t).classList.toggle("active", tab === t);
+                document.getElementById(t).style.display = (tab === t) ? "" : "none";
+            }
+            render();
+        }
+
+        // A native dropdown dies with its container: redrawing a panel while one of
+        // its <select> menus is open closes it under the mouse (broadcasts land every
+        // ~1s, metrics every 10s). The periodic redraws below SKIP a panel whose
+        // select has the focus; the next push redraws it once the user is done.
+        function busyWithASelect(el) {
+            const a = document.activeElement;
+            return !!a && a.tagName === "SELECT" && el.contains(a);
+        }
+
+        function render() {
+            if (activeMainTab === "dashboard") renderDashboard(latestData);
+            else if (activeMainTab === "inspector") renderInspector(latestData);
+            else renderMetrics();
+        }
+
+        // ====================================================================
+        // FORMATTING TOOLS (escaping + JSON colouring)
+        // ====================================================================
+        function escapeHtml(s) {
+            return String(s)
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // Colours an already-indented JSON string (JSON.stringify(obj, null, 2)).
+        function colorizeJSON(jsonStr) {
+            const esc = escapeHtml(jsonStr);
+            return esc.replace(
+                /("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false)\b|\bnull\b|-?\d+(?:\.\d+)?(?:[eE][+\-]?\d+)?)/g,
+                (m) => {
+                    let cls = "json-num";
+                    if (/^"/.test(m)) {
+                        cls = /:$/.test(m) ? "json-key" : "json-str";
+                    } else if (/true|false/.test(m)) {
+                        cls = "json-bool";
+                    } else if (/null/.test(m)) {
+                        cls = "json-null";
+                    }
+                    return '<span class="' + cls + '">' + m + '</span>';
+                }
+            );
+        }
+
+        // Tries to extract a JSON object starting at the first '{' of the text.
+        // Returns { prefix, json }: prefix = text before the JSON, json = prettily indented JSON (or null).
+        function splitTextAndJSON(text) {
+            if (typeof text !== "string") return { prefix: String(text), json: null };
+            const i = text.indexOf("{");
+            if (i === -1) return { prefix: text, json: null };
+            try {
+                const obj = JSON.parse(text.slice(i));
+                return { prefix: text.slice(0, i).trim(), json: JSON.stringify(obj, null, 2) };
+            } catch (e) {
+                return { prefix: text, json: null };
+            }
+        }
+
+        // Classifies a message sent to the LLM to give it a clear title + colour.
+        // NOTE: "[TÉLÉMÉTRIE ACTUELLE]" stays French — it is a marker emitted by
+        // Serveur_python.py and matched here. It moves with its producer.
+        function classifyMessage(msg) {
+            const role = msg.role;
+            const content = msg.content || "";
+            if (role === "system") return { title: "SYSTEM PROMPT (role + rules + memory/RAG)", cls: "h-system" };
+            if (role === "assistant") return { title: "PREVIOUS LLM DECISION", cls: "h-assistant" };
+            // Both spellings on purpose: Stage D renamed the block to English, but
+            // this viewer also replays ARCHIVED logs_simulation/ runs that still
+            // carry the French one. Drop either half and those messages silently
+            // fall through to the generic "MESSAGE / DIALOGUE" heading.
+            if (role === "user" && (content.indexOf("[CURRENT TELEMETRY]") !== -1
+                                 || content.indexOf("[TÉLÉMÉTRIE ACTUELLE]") !== -1))
+                return { title: "TELEMETRY SENT", cls: "h-telemetry" };
+            return { title: "MESSAGE / DIALOGUE", cls: "h-dialogue" };
+        }
+
+        // Builds the HTML block of a message (text prefix + optional coloured JSON).
+        function renderMessageBlock(msg, collapsible) {
+            const info = classifyMessage(msg);
+            const { prefix, json } = splitTextAndJSON(msg.content || "");
+
+            let inner = "";
+            if (prefix) inner += '<div class="msg-prefix">' + escapeHtml(prefix) + "</div>";
+            if (json !== null) inner += '<pre>' + colorizeJSON(json) + "</pre>";
+            else if (!prefix) inner += '<pre>' + escapeHtml(msg.content || "") + "</pre>";
+
+            const head = '<div class="msg-head ' + info.cls + '">' +
+                "<span>" + info.title + "</span>" +
+                '<span class="role-tag">role: ' + escapeHtml(msg.role) + "</span></div>";
+
+            if (collapsible) {
+                return '<div class="msg-block"><details>' +
+                    "<summary>" + info.title + ' — <span style="color:#6c7086">click to expand</span></summary>' +
+                    '<div class="msg-body">' + inner + "</div></details></div>";
+            }
+            return '<div class="msg-block">' + head + '<div class="msg-body">' + inner + "</div></div>";
+        }
+
+        // ====================================================================
+        // LLM CALL INSPECTOR
+        // ====================================================================
+        function renderInspector(data) {
+            const inspector = document.getElementById("inspector");
+            const ids = Object.keys(data || {});
+            if (ids.length === 0) {
+                inspector.innerHTML = "<div class='empty-hint'>No agent connected yet.</div>";
+                return;
+            }
+
+            // Remember the scroll positions before rebuilding (a broadcast arrives
+            // often and must not make the current reading "jump").
+            const prevList = inspector.querySelector(".insp-list");
+            const prevDetail = inspector.querySelector(".insp-detail");
+            const listScroll = prevList ? prevList.scrollTop : 0;
+            const detailScroll = prevDetail ? prevDetail.scrollTop : 0;
+
+            // Same reason for the open <details> (system prompt): rebuilding the
+            // DOM closes them, and a broadcast arrives every ~1s — the panel
+            // folded itself back up a second after being expanded. Only restored
+            // when the SAME call is still displayed (data-seq), otherwise the
+            // indexes would reopen blocks of another call.
+            const prevSeq = prevDetail ? prevDetail.dataset.seq : null;
+            const openFlags = prevDetail
+                ? Array.prototype.map.call(prevDetail.querySelectorAll("details"), d => d.open)
+                : [];
+
+            // Default bot selection (the first one) if nothing valid is selected.
+            if (!inspSelectedBot || !data[inspSelectedBot]) inspSelectedBot = ids[0];
+
+            // Bot tab bar
+            let tabsHtml = '<div class="insp-bot-tabs">';
+            ids.forEach(id => {
+                const nom = (data[id] && data[id].nom) || ("Agent-" + id);
+                const nb = (data[id] && data[id].llm_calls) ? data[id].llm_calls.length : 0;
+                const act = (id === inspSelectedBot) ? " active" : "";
+                tabsHtml += '<div class="insp-bot-tab' + act + '" onclick="selectInspBot(\'' + id + '\')">' +
+                    escapeHtml(nom) + " (ID " + id + ") · " + nb + "</div>";
+            });
+            tabsHtml += "</div>";
+
+            const calls = (data[inspSelectedBot] && data[inspSelectedBot].llm_calls) || [];
+
+            // Default call selection: the most recent one.
+            if (calls.length > 0) {
+                const stillThere = calls.some(c => c.seq === inspSelectedSeq);
+                if (!stillThere) inspSelectedSeq = calls[calls.length - 1].seq;
+            } else {
+                inspSelectedSeq = null;
+            }
+
+            // Call list (most recent at the top). NOTE: "stratégique" and
+            // "[ERREUR API]" stay French — both are emitted by Serveur_python.py
+            // and matched here; they move with their producer, not with this file.
+            let listHtml = '<div class="insp-list"><div class="insp-list-title">Calls (recent → old)</div>';
+            if (calls.length === 0) {
+                listHtml += "<div class='empty-hint'>No LLM call recorded.</div>";
+            } else {
+                for (let k = calls.length - 1; k >= 0; k--) {
+                    const c = calls[k];
+                    const act = (c.seq === inspSelectedSeq) ? " active" : "";
+                    let badgeCls = "badge-reactif", badgeTxt = c.tier;
+                    if (c.tier === "stratégique") { badgeCls = "badge-strat"; }
+                    const isErr = typeof c.reponse === "string" && c.reponse.indexOf("[ERREUR API]") === 0;
+                    const errBadge = isErr ? ' <span class="badge badge-err">error</span>' : "";
+                    const lat = (c.latence !== null && c.latence !== undefined) ? '<span class="lat">' + c.latence + 's</span>' : "";
+                    listHtml += '<div class="call-item' + act + '" onclick="selectInspCall(' + c.seq + ')">' +
+                        '<span class="seq">#' + c.seq + "</span>" +
+                        '<span class="time">' + escapeHtml(c.heure || "") + "</span>" +
+                        '<div><span class="badge ' + badgeCls + '">' + escapeHtml(badgeTxt) + "</span>" + errBadge + lat + "</div>" +
+                        '<div style="font-size:10px;color:#6c7086;margin-top:4px;">' + escapeHtml(c.modele || "") + "</div>" +
+                        "</div>";
+                }
+            }
+            listHtml += "</div>";
+
+            // Detail of the selected call
+            const selected = calls.find(c => c.seq === inspSelectedSeq);
+            const detailHtml = '<div class="insp-detail" id="inspDetail" data-seq="' + inspSelectedSeq + '">' +
+                renderCallDetail(selected) + "</div>";
+
+            inspector.innerHTML = tabsHtml + '<div class="insp-layout">' + listHtml + detailHtml + "</div>";
+
+            // Restore the remembered scroll positions.
+            const newList = inspector.querySelector(".insp-list");
+            const newDetail = inspector.querySelector(".insp-detail");
+            if (newList) newList.scrollTop = listScroll;
+            if (newDetail) newDetail.scrollTop = detailScroll;
+            if (newDetail && prevSeq !== null && String(inspSelectedSeq) === prevSeq) {
+                newDetail.querySelectorAll("details").forEach((d, i) => { d.open = !!openFlags[i]; });
+            }
+        }
+
+        function renderCallDetail(call) {
+            if (!call) return "<div class='empty-hint'>Select a call on the left to see everything that was sent to the LLM.</div>";
+
+            const isErr = typeof call.reponse === "string" && call.reponse.indexOf("[ERREUR API]") === 0;
+            let html = '<div style="margin-bottom:16px;">' +
+                '<h3 style="color:#89b4fa;">Call #' + call.seq + " — " + escapeHtml(call.tier) + "</h3>" +
+                '<div style="font-size:12px;color:#a6adc8;">Model: <b>' + escapeHtml(call.modele || "?") + "</b>" +
+                " · Time: " + escapeHtml(call.heure || "?") +
+                (call.latence != null ? " · Latency: " + call.latence + "s" : "") + "</div></div>";
+
+            // 1) Every message sent (the system prompt is collapsible, being bulky)
+            html += '<div style="font-size:11px;color:#6c7086;text-transform:uppercase;margin-bottom:8px;">⬆ Sent to the LLM (' +
+                (call.messages ? call.messages.length : 0) + " messages)</div>";
+            (call.messages || []).forEach(m => {
+                const collapsible = (m.role === "system");
+                html += renderMessageBlock(m, collapsible);
+            });
+
+            // 2) The LLM's answer
+            html += '<div style="font-size:11px;color:#6c7086;text-transform:uppercase;margin:18px 0 8px;">⬇ LLM answer</div>';
+            const { prefix, json } = splitTextAndJSON(call.reponse || "");
+            let respInner = "";
+            if (prefix) respInner += '<div class="msg-prefix">' + escapeHtml(prefix) + "</div>";
+            if (json !== null) respInner += '<pre>' + colorizeJSON(json) + "</pre>";
+            else if (!prefix) respInner += '<pre>' + escapeHtml(call.reponse || "(empty)") + "</pre>";
+            html += '<div class="msg-block"><div class="msg-head ' + (isErr ? "h-response" : "h-response") + '">' +
+                "<span>" + (isErr ? "ERROR" : "ANSWER (decision JSON)") + "</span></div>" +
+                '<div class="msg-body">' + respInner + "</div></div>";
+
+            return html;
+        }
+
+        function selectInspBot(botId) {
+            inspSelectedBot = botId;
+            inspSelectedSeq = null; // will re-select the bot's most recent call
+            renderInspector(latestData);
+        }
+
+        function selectInspCall(seq) {
+            inspSelectedSeq = seq;
+            // Re-render ONLY the detail panel (+ highlight) to avoid resetting the
+            // scroll of the call list.
+            const calls = (latestData[inspSelectedBot] && latestData[inspSelectedBot].llm_calls) || [];
+            const selected = calls.find(c => c.seq === seq);
+            const detail = document.getElementById("inspDetail");
+            if (detail) detail.innerHTML = renderCallDetail(selected);
+            // Update the highlight in the list without rebuilding everything:
+            // we find the clicked element again via its onclick.
+            document.querySelectorAll(".call-item").forEach(el => {
+                const m = el.getAttribute("onclick") || "";
+                el.classList.toggle("active", m.indexOf("(" + seq + ")") !== -1);
+            });
+        }
+
+        // ====================================================================
+        // METRICS (real-time quantitative tracking of the simulation)
+        // Snapshot pushed by the server every ~10s (__ui_event__ "metrics").
+        // ====================================================================
+        function mbar(pct, color, maxw) {
+            const w = Math.max(2, Math.round((maxw || 90) * Math.min(100, pct) / 100));
+            return `<span class="hbar ${color || ''}" style="width:${w}px"></span>`;
+        }
+
+        function survieChartSVG() {
+            if (metricsHistory.length < 2) return "<div class='empty-hint'>Survival curve: waiting for points (1 pt / 10 s)…</div>";
+            const W = 560, H = 150, pad = 24;
+            const total = Math.max(...metricsHistory.map(p => p.vivants + p.morts), 1);
+            const t0 = metricsHistory[0].t, t1 = metricsHistory[metricsHistory.length - 1].t;
+            const spanT = Math.max(t1 - t0, 1);
+            const pts = metricsHistory.map(p => {
+                const x = pad + (W - 2 * pad) * (p.t - t0) / spanT;
+                const y = H - pad - (H - 2 * pad) * (p.vivants / total);
+                return x.toFixed(1) + "," + y.toFixed(1);
+            }).join(" ");
+            const gridY = [];
+            for (let i = 0; i <= 4; i++) {
+                const v = Math.round(total * i / 4);
+                const y = H - pad - (H - 2 * pad) * (i / 4);
+                gridY.push(`<line x1="${pad}" y1="${y}" x2="${W - pad}" y2="${y}" stroke="#26263a"/>` +
+                           `<text x="4" y="${y + 3}" fill="#6c7086" font-size="9">${v}</text>`);
+            }
+            const minutes = (spanT / 60000).toFixed(1);
+            return `<svg class="mchart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">
+                ${gridY.join("")}
+                <polyline points="${pts}" fill="none" stroke="#a6e3a1" stroke-width="2"/>
+                <text x="${W - pad}" y="${H - 6}" fill="#6c7086" font-size="9" text-anchor="end">agents ALIVE — ${minutes} min window</text>
+            </svg>`;
+        }
+
+        // force = the redraw was asked for by a click (stock picker, export), so it
+        // happens even with a picker focused; the periodic pushes call it without.
+        function renderMetrics(force) {
+            const el = document.getElementById("metrics");
+            if (!force && busyWithASelect(el)) return;
+            if (!lastMetrics) {
+                el.innerHTML = "<div class='empty-hint'>Waiting for the first metrics snapshot (pushed every ~10 s by the server)…</div>";
+                return;
+            }
+            const m = lastMetrics;
+            const pop = m.population || {};
+            const chat = m.chat || {};
+
+            // --- Summary tiles ---
+            let tiles = "";
+            const tile = (label, value, sub, cls) =>
+                `<div class="tile ${cls || ''}"><div class="t-label">${label}</div>` +
+                `<div class="t-value">${value}</div><div class="t-sub">${sub || ""}</div></div>`;
+            // Simulation chronometer: the server sends the elapsed seconds at the
+            // snapshot's instant; the tick below advances it locally every second so
+            // it stays exact between two pushes (and freezes when paused).
+            // The limit is shown beside the elapsed time: the run pauses itself when
+            // it is reached, and a deadline the operator cannot see is a surprise.
+            const limite = m.duree_limite_s ? " / " + formatChrono(m.duree_limite_s) : "";
+            tiles += tile("Simulation time",
+                          `<span id="simClock">${formatChrono(simClockNow())}</span>${limite}`,
+                          m.sim_en_cours ? "running" : (m.duree_s ? "paused" : "not started yet"),
+                          m.sim_en_cours ? "t-green" : "");
+            tiles += tile("Population", pop.vivants + " / " + pop.total,
+                          pop.morts + " dead", pop.morts > 0 ? "t-red" : "t-green");
+            const vit = m.vitals || {};
+            if (vit.stamina_moy != null) {
+                tiles += tile("Stamina (alive)", vit.stamina_moy,
+                              "min " + vit.stamina_min + " · " + vit.epuises + " under 15 (bleeding HP)",
+                              vit.epuises > 0 ? "t-red" : (vit.stamina_moy > 40 ? "t-green" : "t-orange"));
+                tiles += tile("Carried items", vit.items_portes,
+                              "avg HP " + (vit.pv_moy != null ? vit.pv_moy : "—"), "");
+            }
+            for (const [tier, a] of Object.entries(m.appels || {})) {
+                tiles += tile(tier + " calls", a.n,
+                              a.par_min + "/min · " + a.latence_moy + "s avg · ~" + a.ktokens_in_approx + "k tok in", "t-purple");
+            }
+            tiles += tile("Plans refused", m.plans_refuses, "fail-fast validator", m.plans_refuses > 0 ? "t-orange" : "");
+            tiles += tile("Loops detected", m.boucles_detectees, "repeated decisions", m.boucles_detectees > 0 ? "t-orange" : "");
+            tiles += tile("Echoes suppressed", chat.supprimes_echo || 0,
+                          (chat.pct_echo || 0) + "% of the " + (chat.total || 0) + " messages", "");
+            tiles += tile("Reflex retreats", m.reflex_fuites, "retreat_reflex", "");
+            tiles += tile("Hits taken", m.degats_events, "damage_taken events", m.degats_events > 0 ? "t-red" : "");
+            tiles += tile("Gifts (give)", m.give_total, "material cooperation", m.give_total > 0 ? "t-green" : "");
+            const soc = m.social || {};
+            tiles += tile("Network density", (soc.densite_reseau != null ? soc.densite_reseau : "—"),
+                          (soc.paires_actives || 0) + " active pairs (Park et al.)", "t-purple");
+            if (m.plan_etapes && m.plan_etapes.taux_completion != null) {
+                const pe = m.plan_etapes;
+                tiles += tile("Plan completion", pe.taux_completion + "%",
+                              pe.fait + " done · " + pe.echec + " failed · " + pe.annule + " cancelled",
+                              pe.taux_completion >= 60 ? "t-green" : "t-orange");
+            }
+            if (m.server_perf) {
+                const sp = m.server_perf;
+                const agents = (sp.agents_vivants != null ? sp.agents_vivants : "?");
+                const fpsCls = sp.fps >= 30 ? "t-green" : (sp.fps >= 15 ? "t-orange" : "t-red");
+                tiles += tile("Gmod server perf", sp.fps + " fps",
+                              sp.frame_ms + " ms/frame · " + agents + " agents · " + (sp.hostiles || 0) + " hostiles · " + (sp.entites_total || "?") + " ents", fpsCls);
+            }
+
+            // --- Crates (world stock, refreshed every 5s with server_perf) ---
+            let crateRows = "";
+            (m.crates || []).forEach(c => {
+                const contenu = Object.entries(c.items || {})
+                    .filter(([, q]) => q > 0)
+                    .map(([k, q]) => q + " " + k).join(", ") || "—";
+                crateRows += `<tr><td>${c.id}</td><td>${escapeHtml(c.crate_type || "?")}</td>` +
+                             `<td>${c.pv} HP</td><td>${c.total || 0}${c.max_items ? "/" + c.max_items : ""}</td>` +
+                             `<td>${escapeHtml(contenu)}</td></tr>`;
+            });
+            if (!crateRows) crateRows = `<tr><td colspan="5">No crate in the world</td></tr>`;
+
+            // --- Finite zone stocks (same 5s channel as the crates), editable ---
+            // The zone list comes from the server (carte_semantique = the only
+            // source of the friendly names), never hard-coded here.
+            const zones = m.stock_zones || [];
+            const amical = {};
+            zones.forEach(z => amical[z.nav.toLowerCase()] = z.friendly);
+            let stockRows = "";
+            (m.stocks || []).slice().sort((a, b) => (a.zone + a.resource).localeCompare(b.zone + b.resource))
+              .forEach(s => {
+                const n = s.n || 0, max = s.max || 1;
+                const pct = Math.round(100 * n / max);
+                stockRows += `<tr${n <= 0 ? ' class="dead-row"' : ''}><td>${escapeHtml(amical[s.zone] || s.zone)}</td>` +
+                             `<td>${escapeHtml(s.resource)}</td>` +
+                             `<td>${mbar(pct, pct > 50 ? "green" : (pct > 20 ? "orange" : "red"), 60)} ${n}/${max}</td>` +
+                             `<td><button class="btn btn-mini" onclick="setStock('${escapeHtml(s.zone)}','${escapeHtml(s.resource)}','${n}')">Set</button></td></tr>`;
+            });
+            if (!stockRows) stockRows = `<tr><td colspan="4" class="empty-hint">Every zone is unlimited.</td></tr>`;
+            // Zone picker in TWO groups. Top: the zones the map already yields --
+            // filtered on the picked resource when there is one (fish -> Beach, not
+            // the forests). Bottom: everything else, kept because setting a stock
+            // there is exactly how you CREATE a source (a Bedroom full of fish is a
+            // legitimate experiment -- it just must not look like a natural spot).
+            const opt = z => `<option value="${escapeHtml(z.nav)}"${z.nav === stockZonePick ? " selected" : ""}>` +
+                             `${escapeHtml(z.friendly)}${z.harvest && z.harvest.length ? " (" + z.harvest.join(", ") + ")" : ""}</option>`;
+            const natural = z => (z.harvest || []).length > 0 &&
+                                 (!stockResPick || z.harvest.indexOf(stockResPick) !== -1);
+            const recolte = zones.filter(natural), autres = zones.filter(z => !natural(z));
+            const zoneOpts = `<option value="">— zone —</option>` +
+                (recolte.length ? `<optgroup label="Harvest zones${stockResPick ? " — " + escapeHtml(stockResPick) : ""}">` +
+                                  recolte.map(opt).join("") + `</optgroup>` : "") +
+                (autres.length ? `<optgroup label="Anywhere else — sets up a NEW source">` +
+                                 autres.map(opt).join("") + `</optgroup>` : "");
+            const resOpts = `<option value="">— resource —</option>` + (m.stock_resources || []).map(r =>
+                `<option value="${escapeHtml(r)}"${r === stockResPick ? " selected" : ""}>${escapeHtml(r)}</option>`).join("");
+
+            // --- Population (HP + stamina + what they carry + deaths) ---
+            let popRows = "";
+            (pop.detail || []).forEach(b => {
+                const mortInfo = (m.morts || []).find(x => x.bot_id === b.bot_id);
+                const etat = b.mort
+                    ? `<span class="mort-tag">☠ ${mortInfo ? "killed by " + escapeHtml(mortInfo.tueur) + " at " + mortInfo.t : "dead"}</span>`
+                    : mbar(b.pv, b.pv > 60 ? "green" : (b.pv > 30 ? "orange" : "red"), 70) + " " + b.pv + " HP";
+                // Stamina: same scale as the HP bar. Under 15 the agent bleeds HP on
+                // every action, so that band is red, not orange.
+                const st = b.stamina;
+                const stam = (b.mort || st == null) ? "—"
+                    : mbar(st, st > 40 ? "green" : (st >= 15 ? "orange" : "red"), 70) + " " + st;
+                const detailInv = Object.entries(b.inv || {})
+                    .filter(([, q]) => q > 0).map(([k, q]) => q + " " + k).join(", ") || "empty";
+                const inv = b.mort ? "—"
+                    : `${b.inv_total || 0}${b.inv_max ? "/" + b.inv_max : ""} <span class="t-sub">${escapeHtml(detailInv)}</span>`;
+                const arme = (b.mort || !b.arme || b.arme === "none") ? "—"
+                    : escapeHtml(b.arme) + " (" + (b.arme_durabilite || 0) + ")";
+                popRows += `<tr class="${b.mort ? 'dead-row' : ''}"><td>${escapeHtml(b.nom)} (${b.bot_id})</td>` +
+                           `<td>${escapeHtml(b.village || "—")}</td><td>${etat}</td><td>${stam}</td>` +
+                           `<td>${inv}</td><td>${arme}</td>` +
+                           `<td>${escapeHtml(b.zone || "—")}<br><span class="t-sub">${escapeHtml(b.action || "")}</span></td></tr>`;
+            });
+
+            // --- Actions (success rate) ---
+            let actRows = "";
+            Object.entries(m.actions || {})
+                .sort((a, b) => (b[1].fait + b[1].echec) - (a[1].fait + a[1].echec))
+                .forEach(([act, c]) => {
+                    const taux = c.taux === null ? "—" : c.taux + "%";
+                    actRows += `<tr><td>${escapeHtml(act)}</td><td style="color:#a6e3a1">${c.fait}</td>` +
+                               `<td style="color:#f38ba8">${c.echec}</td>` +
+                               `<td>${c.taux === null ? "" : mbar(c.taux, c.taux >= 80 ? "green" : (c.taux >= 50 ? "orange" : "red"), 60)} ${taux}</td></tr>`;
+                });
+            if (!actRows) actRows = "<tr><td colspan='4' class='empty-hint'>No action executed yet.</td></tr>";
+
+            // --- Failure reasons ---
+            let echecRows = "";
+            Object.entries(m.raisons_echec || {}).forEach(([r, n]) => {
+                echecRows += `<tr><td>${escapeHtml(r)}</td><td>${n}</td></tr>`;
+            });
+            if (!echecRows) echecRows = "<tr><td colspan='2' class='empty-hint'>No failure.</td></tr>";
+
+            // --- Resources ---
+            let resRows = "";
+            Object.entries(m.ressources || {}).forEach(([r, n]) => {
+                resRows += `<tr><td>${escapeHtml(r)}</td><td>${n}</td></tr>`;
+            });
+            if (!resRows) resRows = "<tr><td colspan='2' class='empty-hint'>No resource extracted/produced — economy inactive.</td></tr>";
+
+            // --- Message corpus: channels + intents (intent analysis).
+            // The intent KEYS (alerte/question/annonce_action/...) are produced by
+            // classifier_intention_message on the server: keys stay, labels translate. ---
+            const totalChat = chat.total || 0;
+            let canauxRows = "";
+            Object.entries(chat.canaux || {}).forEach(([c, n]) => {
+                const pct = totalChat ? Math.round(100 * n / totalChat) : 0;
+                canauxRows += `<tr><td>${escapeHtml(c)}</td><td>${n}</td><td>${mbar(pct, "purple", 60)} ${pct}%</td></tr>`;
+            });
+            let intentRows = "";
+            const intentLabels = { alerte: "🚨 alert", question: "❓ question", annonce_action: "📢 action narration",
+                                   reponse_dialogue: "💬 dialogue/answer", autre: "· other" };
+            Object.entries(chat.intentions || {}).sort((a, b) => b[1] - a[1]).forEach(([i, n]) => {
+                const pct = totalChat ? Math.round(100 * n / totalChat) : 0;
+                const color = (i === "annonce_action") ? "orange" : (i === "reponse_dialogue" ? "green" : "purple");
+                intentRows += `<tr><td>${intentLabels[i] || escapeHtml(i)}</td><td>${n}</td><td>${mbar(pct, color, 60)} ${pct}%</td></tr>`;
+            });
+            if (!intentRows) intentRows = "<tr><td colspan='3' class='empty-hint'>No message emitted.</td></tr>";
+
+            // --- Deaths (journal) ---
+            let mortRows = "";
+            (m.morts || []).forEach(mo => {
+                mortRows += `<tr><td>${mo.t}</td><td>${escapeHtml(mo.nom)} (${mo.bot_id})</td><td>${escapeHtml(mo.tueur)}</td></tr>`;
+            });
+            if (!mortRows) mortRows = "<tr><td colspan='3' class='empty-hint'>No deaths. 🎉</td></tr>";
+
+            // --- Directed social network (Park et al.): who interacts with whom.
+            // The interaction keys (talks/gives/soins/attaques/semonces/kills) are
+            // server-side METRIQUES keys — do not rename them here alone. ---
+            let pairRows = "";
+            (soc.paires || []).forEach(p => {
+                const detail = [["talks","💬"],["gives","🎁"],["soins","➕"],
+                                ["attaques","⚔"],["semonces","🔫"],["kills","☠"]]
+                    .filter(([k]) => p[k]).map(([k, ic]) => ic + p[k]).join(" ");
+                const hostile = (p.attaques || 0) + (p.semonces || 0) + (p.kills || 0) > 0;
+                pairRows += `<tr class="${hostile ? 'dead-row' : ''}"><td>${escapeHtml(p.de)} → ${escapeHtml(p.vers)}</td>` +
+                            `<td>${detail}</td><td>${p.total}</td></tr>`;
+            });
+            if (!pairRows) pairRows = "<tr><td colspan='3' class='empty-hint'>No agent-to-agent interaction.</td></tr>";
+
+            // --- Violence by source/killer TYPE (antisocial expression).
+            // Keys agent/joueur/hostile_pnj/autre come from _type_entite server-side. ---
+            const vio = m.violence || {};
+            const typeLabels = { agent: "🤖 agent", joueur: "🧍 player",
+                                 hostile_pnj: "🧟 hostile NPC", autre: "· other" };
+            let vioRows = "";
+            const allTypes = new Set([...Object.keys(vio.degats_par_source || {}),
+                                      ...Object.keys(vio.morts_par_tueur_type || {})]);
+            allTypes.forEach(t => {
+                vioRows += `<tr><td>${typeLabels[t] || escapeHtml(t)}</td>` +
+                           `<td>${(vio.degats_par_source || {})[t] || 0}</td>` +
+                           `<td>${(vio.morts_par_tueur_type || {})[t] || 0}</td></tr>`;
+            });
+            if (!vioRows) vioRows = "<tr><td colspan='3' class='empty-hint'>No violence recorded.</td></tr>";
+
+            // --- Per-bot profile: prosocial/antisocial, damage, coverage, tech-tree ---
+            let botRows = "";
+            (m.bots_stats || []).sort((a, b) => b.antisocial - a.antisocial).forEach(b => {
+                const nPrem = Object.keys(b.premieres || {}).length;
+                const antiCls = b.antisocial > b.prosocial ? "color:#f38ba8;font-weight:600" : "";
+                botRows += `<tr><td>${escapeHtml(b.nom)} (${b.bot_id})</td>` +
+                           `<td style="color:#a6e3a1">${b.prosocial}</td>` +
+                           `<td style="${antiCls}">${b.antisocial}</td>` +
+                           `<td>${b.degats_infliges}/${b.degats_subis}</td>` +
+                           `<td>${(b.zones_visitees || []).length}</td>` +
+                           `<td>${nPrem} recipes</td></tr>`;
+            });
+            if (!botRows) botRows = "<tr><td colspan='6' class='empty-hint'>No agent.</td></tr>";
+
+            el.innerHTML = `
+                <div class="metric-tiles">${tiles}</div>
+                <div class="metric-panel" style="margin-bottom:16px">
+                    <h3>Survival curve (agents alive)</h3>
+                    ${survieChartSVG()}
+                </div>
+                <div class="metric-grid">
+                    <div class="metric-panel">
+                        <h3>Population</h3>
+                        <table class="mtable"><tr><th>Agent</th><th>Village</th><th>Health</th><th>Stamina</th><th>Inventory</th><th>Weapon</th><th>Where / doing</th></tr>${popRows}</table>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Crates (live stock)</h3>
+                        <table class="mtable"><tr><th>ID</th><th>Type</th><th>HP</th><th>Items</th><th>Contents</th></tr>${crateRows}</table>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Zone resources (finite stock)</h3>
+                        <table class="mtable"><tr><th>Zone</th><th>Resource</th><th>Left</th><th></th></tr>${stockRows}</table>
+                        <div style="margin-top:10px; display:flex; gap:6px; flex-wrap:wrap; align-items:center">
+                            <select class="perso-select" onchange="onStockPick('zone', this.value)">${zoneOpts}</select>
+                            <select class="perso-select" onchange="onStockPick('res', this.value)">${resOpts}</select>
+                            <button class="btn btn-mini" onclick="addStock()">＋ Set a stock</button>
+                        </div>
+                        <div class="t-sub" style="margin-top:6px">
+                            A stock makes the resource harvestable in that zone, and it does NOT grow back.
+                            The agents see what is left where they stand and after each harvest.
+                        </div>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Death log (authoritative)</h3>
+                        <table class="mtable"><tr><th>Time</th><th>Victim</th><th>Killer</th></tr>${mortRows}</table>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Actions executed (server-verified successes)</h3>
+                        <table class="mtable"><tr><th>Action</th><th>Done</th><th>Failed</th><th>Rate</th></tr>${actRows}</table>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Failure reasons</h3>
+                        <table class="mtable"><tr><th>Reason</th><th>N</th></tr>${echecRows}</table>
+                        <h3 style="margin-top:14px">Economy (cumulative resources)</h3>
+                        <table class="mtable"><tr><th>Resource</th><th>Total</th></tr>${resRows}</table>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Message corpus — intents</h3>
+                        <table class="mtable"><tr><th>Intent</th><th>N</th><th>%</th></tr>${intentRows}</table>
+                        <div class="t-sub" style="margin-top:8px">
+                            Action narration: ${chat.pct_narration || 0}% — Echoes suppressed: ${chat.pct_echo || 0}%
+                            (real dialogue = what is left)
+                        </div>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Communication channels</h3>
+                        <table class="mtable"><tr><th>Channel</th><th>N</th><th>%</th></tr>${canauxRows}</table>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Social network (directed agent-to-agent interactions)</h3>
+                        <table class="mtable"><tr><th>Pair</th><th>Nature</th><th>N</th></tr>${pairRows}</table>
+                        <div class="t-sub" style="margin-top:8px">💬 talk · 🎁 gift · ➕ heal · ⚔ attack · 🔫 warning shot · ☠ kill — red rows = hostile</div>
+                    </div>
+                    <div class="metric-panel">
+                        <h3>Violence by source type (Park/MACHIAVELLI)</h3>
+                        <table class="mtable"><tr><th>Type</th><th>Damage dealt</th><th>Kills</th></tr>${vioRows}</table>
+                    </div>
+                    <div class="metric-panel" style="grid-column:1/-1">
+                        <h3>Per-agent profile — prosocial vs antisocial, embodiment, tech-tree</h3>
+                        <table class="mtable"><tr><th>Agent</th><th>Prosocial</th><th>Antisocial</th>
+                            <th>Dmg dealt/taken</th><th>Zones visited</th><th>Tech-tree</th></tr>${botRows}</table>
+                        <div class="t-sub" style="margin-top:8px">Prosocial = talk+gift+heal emitted · Antisocial = attack+warning shot+kill emitted (persona coherence) · Zones = spatial coverage (Voyager) · Tech-tree = recipes/actions discovered</div>
+                    </div>
+                </div>`;
+        }
+
+        // ====================================================================
+        // DASHBOARD (original view)
+        // ====================================================================
+        function renderDashboard(data) {
+            const dashboard = document.getElementById("dashboard");
+            if (busyWithASelect(dashboard)) return;  // personality picker open — see busyWithASelect
+            dashboard.innerHTML = "";
+
+            const ids = Object.keys(data || {});
+            if (ids.length === 0) {
+                dashboard.innerHTML = "<div class='status-text'>No agent connected yet.</div>";
+                return;
+            }
+
+            for (const [botId, botData] of Object.entries(data)) {
+                const botDiv = document.createElement("div");
+                botDiv.className = "bot-container";
+
+                let convHtml = "";
+                (botData.historique_conversation || []).forEach(msg => {
+                    const color = msg.role === 'assistant' ? '#89b4fa' : '#cdd6f4';
+                    convHtml += `<div class="log-entry" style="color: ${color}">[${msg.role}] ${msg.content}</div>`;
+                });
+
+                // Journal of the feedback actually injected into the LLM prompt
+                // ("Retour de l'action précédente"), most recent first.
+                // The prefixes below are emitted by the server (format_success_feedback,
+                // handle_action_failure, send_next_action) and only drive the colour
+                // here. THEY MOVE WITH THEIR PRODUCER — Stage D renamed them from
+                // "ÉCHEC"/"SUCCÈS"/"SÉQUENCE" to English and this block was missed,
+                // which silently greyed out every line until it was realigned.
+                let feedbackHtml = "";
+                (botData.feedback_log || []).slice().reverse().forEach(fb => {
+                    const t = fb.texte || "";
+                    const color = t.startsWith("CRITICAL FAILURE") || t.startsWith("PLAN REFUSED") ? '#f38ba8'
+                                : t.startsWith("SUCCESS") || t.startsWith("SEQUENCE EXECUTED") ? '#a6e3a1'
+                                : '#cdd6f4';
+                    feedbackHtml += `<div class="log-entry" style="color: ${color}">[${fb.heure}] ${t}</div>`;
+                });
+                if (!feedbackHtml) feedbackHtml = "<div class='log-entry' style='color:#a6adc8'>(no feedback sent yet)</div>";
+
+                let entitesVisibles = "No visible entity.";
+                let environnement = "Unknown";
+
+                if (botData.derniere_telemetrie_obj && botData.derniere_telemetrie_obj.afferent_inputs) {
+                    const chars = botData.derniere_telemetrie_obj.afferent_inputs.characters || [];
+                    if (chars.length > 0) {
+                        entitesVisibles = chars.map(c =>
+                            `• ID: ${c.id || '?'} | Dist: ${Math.round(c.distance || 0)} | Visible: ${c.is_visible}`
+                        ).join('<br>');
+                    }
+                    environnement = botData.derniere_telemetrie_obj.environment?.current_location || "Unknown";
+                }
+
+                const persoActive = botData.personnalite || "default";
+                const persoTitre = botData.personnalite_titre || persoActive;
+                const persoOptions = (botData.personnalites_dispo || [{ cle: persoActive, titre: persoActive }])
+                    .map(p => `<option value="${p.cle}"${p.cle === persoActive ? " selected" : ""}>${p.titre}</option>`)
+                    .join("");
+
+                botDiv.innerHTML = `
+                    <div class="bot-header">
+                        <h2>${botData.nom || "Agent"} (ID: ${botId}) - <span class="health">Health: ${botData.derniere_sante}</span>
+                            <span class="perso-badge">🎭 ${persoTitre}</span></h2>
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <label style="font-size:12px; color:#a6adc8;">🎭 Personality:
+                                <select class="perso-select" data-bot="${botId}" onchange="setPersonality('${botId}', this.value)">${persoOptions}</select>
+                            </label>
+                            <button class="btn btn-mini" style="border-color:#cba6f7; color:#cba6f7;"
+                                onclick="resetWithPersonality('${botId}')">🔄 Reset + apply</button>
+                            <button class="btn btn-mini" onclick="resetMemory('${botId}')">⟳ Reset this agent</button>
+                        </div>
+                    </div>
+                    <div class="directive">🧠 MIND (long term strategy): ${botData.directive_strategique || "— thinking it over —"}</div>
+                    <div class="grid">
+                        <div class="panel">
+                            <h3>Goals &amp; Justifications (Notepad &amp; Reasoning)</h3>
+                            <div class="notepad">NOTEPAD:<br>${botData.notepad || "Empty"}</div>
+                            <hr style="border-color: #313244;">
+                            <div style="color: #f9e2af; font-weight: bold;">LLM REASONING:</div>
+                            <div style="color: #cdd6f4; font-size: 13px; margin-bottom: 10px;">${botData.dernier_raisonnement}</div>
+                            <div style="color: #f5c2e7; font-size: 13px; margin-bottom: 10px;">💢 EMOTIONS: ${botData.dernieres_emotions || "—"}</div>
+                            <div style="color: #a6adc8; font-size: 12px; border-top: 1px dashed #313244; padding-top: 5px;">
+                                Current action: ${botData.statut_derniere_action}
+                            </div>
+                        </div>
+                        <div class="panel">
+                            <h3>Structured Telemetry (Inputs)</h3>
+                            <div style="color: #89b4fa; font-size: 13px;">Current place: ${environnement}</div>
+                            <div style="margin-top: 10px; color: #f38ba8; font-size: 12px;">Nearby entities:</div>
+                            <div style="color: #cdd6f4; font-size: 12px;">${entitesVisibles}</div>
+                        </div>
+                        <div class="panel" style="grid-column: span 2; height: 180px;">
+                            <h3>🔍 RAG memories injected into the prompt</h3>
+                            <div style="color: #cba6f7; font-size: 12px; white-space: pre-wrap;">${botData.dernier_contexte_rag || "(no memory retrieved)"}</div>
+                            <hr style="border-color: #313244; margin: 8px 0;">
+                            <div style="color: #fab387; font-size: 12px; font-weight: bold;">MENTAL MAP:</div>
+                            <div style="color: #a6e3a1; font-size: 12px; white-space: pre-wrap;">${botData.derniere_carte_mentale || "(no map yet)"}</div>
+                        </div>
+                        <div class="panel" style="grid-column: span 2; height: 150px;">
+                            <h3>📥 Feedback sent to the LLM (action return, most recent first)</h3>
+                            ${feedbackHtml}
+                        </div>
+                        <div class="panel" style="grid-column: span 2; height: 150px;">
+                            <h3>Conversational Memory / Events</h3>
+                            ${convHtml}
+                        </div>
+                    </div>
+                `;
+                dashboard.appendChild(botDiv);
+            }
+        }
+
+        connect();
+    </script>
+</body>
+</html>
