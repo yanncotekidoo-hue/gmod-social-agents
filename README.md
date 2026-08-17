@@ -1,10 +1,15 @@
 # Social Agents in Garry's Mod
 
-Source code and measurement data for a proof-of-concept study on emergent social
-behaviour in a population of twenty LLM-driven agents embodied in a 3D
-environment (Garry's Mod, Source engine).
+> The antagonistic agents kill and the prosocial ones give, or so their
+> transcripts say.
 
-Each agent perceives the scene, speaks, moves, harvests, crafts, gives, and can
+This dissertation proposes a proof of concept of an asynchronous agentic LLM
+architecture, embodied in a commercial game engine where a server arbitrates
+every action, and applies it to a case study of antagonistic and prosocial
+personas under resource stress.
+
+This repository holds the source code and the measurement data. Twenty
+LLM-driven agents perceive the scene, speak, move, harvest, craft, give, and can
 attack. None of the collective behaviour is scripted: cooperation, information
 diffusion and conflict emerge from individual dispositions meeting a resource
 regime.
