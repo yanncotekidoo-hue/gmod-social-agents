@@ -15,7 +15,10 @@ diffusion and conflict emerge from individual dispositions meeting a resource
 regime.
 
 > This repository is the companion material of the dissertation
-> *[title of the dissertation]*, Yann Côté, [institution], 2026.
+> *[From Embodied Cognition to Social
+Emergence:
+Emulating Human-like Interaction Patterns
+through LLM-driven Multi-Agent Simulations]*, Yann COTE, [University of Helsinki and Marseille st charles], 2026.
 > It is provided for inspection and verification of the reported results.
 
 ---
