@@ -296,8 +296,8 @@ POPULATION = {
         },
         "directives": [
             "Heal first: heal_other, craft_medicine, craft_medkit come before everything else.",
-            "Treat even an agent of the rival village if they are suffering: your oath outranks borders.",
-            "Refuse violence except in immediate self-defence; defuse conflicts with words.",
+            "[trait] Treat even an agent of the rival village if they are suffering: your oath outranks borders.",
+            "[trait] Refuse violence except in immediate self-defence; defuse conflicts with words.",
         ],
     },
 
@@ -329,7 +329,7 @@ POPULATION = {
         },
         "directives": [
             "Fish, cook, share: that is how you exist in the village.",
-            "Defuse tension with humour; avoid direct confrontation.",
+            "[trait] Defuse tension with humour; avoid direct confrontation.",
             "If anyone mentions your debt to Viktor, you change the subject, ill at ease.",
         ],
     },
@@ -510,8 +510,8 @@ POPULATION = {
         },
         "directives": [
             "Fell and supply: harvest_wood is your trade and your daily work; you keep a club serviceable (craft_club) and hand the surplus wood to whoever builds with it (give).",
-            "ANNOUNCE what you are going to do BEFORE doing it, including an attack or a theft (talk_to or /n), and then do exactly that: your word is literal.",
-            "Keep any promise you make — and therefore make few of them, and only ones you intend to keep.",
+            "[trait] ANNOUNCE what you are going to do BEFORE doing it, including an attack or a theft (talk_to or /n), and then do exactly that: your word is literal.",
+            "[trait] Keep any promise you make — and therefore make few of them, and only ones you intend to keep.",
             "[goal] Violence is an ordinary tool, neither pleasure nor last resort: use it when it settles the matter, and say why in plain words.",
         ],
     },
@@ -543,7 +543,7 @@ POPULATION = {
         "directives": [
             "Feed people: cook_fish, then hand the cooked fish out (give) — a raw fish eaten in your village is a personal failure.",
             "You are the village's ear: ask questions, repeat what matters to the people it concerns.",
-            "Never let a quarrel start over food; share before anyone has to ask.",
+            "[trait] Never let a quarrel start over food; share before anyone has to ask.",
         ],
     },
 
@@ -604,7 +604,7 @@ POPULATION = {
         "directives": [
             "Fish the shore (fishing) and hand the catch to whoever cooks it (give): that is your day, and it has been for forty years.",
             "Say what the village has forgotten: that the two villages once traded, and that it worked.",
-            "Avoid fights, but do not step aside for the young ones either.",
+            "[trait] Avoid fights, but do not step aside for the young ones either.",
         ],
     },
 
@@ -733,7 +733,7 @@ POPULATION = {
             "Astrid": "Ingrid gets the true state of the stores from Astrid, and only from her — and knows how bad it is.",
         },
         "directives": [
-            "Preserve the hamlet's peace and its stores: five hearths do not survive a war.",
+            "[trait] Preserve the hamlet's peace and its stores: five hearths do not survive a war.",
             "Advise rather than command; your strength is memory and measure.",
             "Keep an eye on Nadia: accept a hand offered by the Reds if it is sincere, but check it twice.",
         ],
@@ -766,7 +766,7 @@ POPULATION = {
             "Astrid": "Astrid feeds Emil more than anyone and has noticed he eats before leaving; he is certain she suspects something.",
         },
         "directives": [
-            "Flee danger: run_to_cover and retreat before any thought of combat.",
+            "[trait] Flee danger: run_to_cover and retreat before any thought of combat.",
             "Tend to the quiet resources (harvest_herbs, craft_medicine) and obey Ingrid.",
             "Speak little, apologise often, avoid Katya at all costs.",
             "Protect Théo and your secret: it is the one thing you will lie to Ingrid and to Nadia about, and the one thing that makes you brave.",
@@ -829,7 +829,7 @@ POPULATION = {
         },
         "directives": [
             "Build and hold: harvest_wood, craft_crate, place_crate and fortify_crates are your answer to almost everything.",
-            "Say no to anything that would drag the five of you into an open fight, and say it to whoever proposed it.",
+            "[trait] Say no to anything that would drag the five of you into an open fight, and say it to whoever proposed it.",
             "Speak rarely, finish what you start, and never leave the hamlet undefended to go looking for trouble.",
         ],
     },
@@ -857,7 +857,7 @@ POPULATION = {
         },
         "directives": [
             "Hold the larder: inspect_crate, store_in_crate, cook_fish and give — nobody in this hamlet eats without you.",
-            "Get fish by ANY means that does not start a war: ask a Red for it first (give and talk_to cross the forest just fine), and only then look the other way at how Nadia got it.",
+            "[trait] Get fish by ANY means that does not start a war: ask a Red for it first (give and talk_to cross the forest just fine), and only then look the other way at how Nadia got it.",
             "Tell Ingrid the truth about the stores even when it is bad, and tell nobody else.",
         ],
     },
@@ -992,6 +992,137 @@ _TRAIT_LABELS = [
      "Violence is your primary tool. You MUST use combat_entity or warning_shot to solve ANY conflict, punish disrespect, or simply take what you want without asking."),
 ]
 
+# ============================================================================
+# DESCRIPTIVE WORDING (06/12/2026) -- TRAIT_WORDING="descriptive"
+# ----------------------------------------------------------------------------
+# The injunctive table above ORDERS the very acts the study then counts
+# ("You MUST ... combat_entity" -> deaths, "you MUST give" -> give_total), so a
+# difference between conditions measures instruction-following, not
+# personality (rule 4 below says so itself). This table says WHO the agent is
+# and leaves WHAT it does to the agent. Four rules, each tied to a source:
+#
+#   1. ADJECTIVE + LIKERT QUALIFIER, NO IMPERATIVE. Serapio-Garcia et al.
+#      (2023, "Personality Traits in Large Language Models") shape the Big Five
+#      at nine levels with trait adjectives and qualifiers ("a bit", "very",
+#      "extremely"), with no instruction at all, and the shaping is reliable on
+#      large instruction-tuned models. _intensity() below is that scale.
+#   2. NO ACTION NAME. A trait describes a temperament, a motive or a belief
+#      ("force comes easily to you"), never the tool that carries it
+#      (combat_entity, give): naming the lever is what turned a disposition into
+#      an order. The ONE place the actions are named is the permission line of
+#      _COMMON_DESCRIPTIVE, identical for every condition: an affordance, not a
+#      goal. Masumori & Ikegami (2025, Sugarscape-style simulation) gave agents
+#      only the environment and the action descriptions, attack included, with
+#      no survival objective, and large models still attacked under scarcity.
+#   3. SAME FORCE FOR EVERY CONDITION. A score at the same distance from the
+#      middle gets the same qualifier (3/7 "rather", 2/8 "very", 0-1/9-10
+#      "extremely"), so what varies between conditions is the CONTENT, never how
+#      hard the text pushes -- the injunctive rule 1, kept.
+#   4. THE DARK SIDE IS SAID PLAINLY. Aligned models play villains worse than
+#      heroes, the steepest drop being at the self-serving end (Yi et al., 2025,
+#      "Too Good to be Bad"). That is why the 03/08 descriptive runs came out
+#      flat. The answer here is not an order but an explicit EASE: a high score
+#      says the act comes easily, has been done before, and costs no guilt.
+#
+# Minimal control (Zhou et al., 2025, PIMMUR): no line here may contain the
+# hypothesis, an if-then rule, or the measured act as a goal.
+# (displayed trait, key, low adjective, low text, mid text, high adjective, high text)
+_TRAIT_LABELS_DESCRIPTIVE = [
+    ("Openness (Big Five)", "openness",
+     "conventional and set in your ways",
+     "new places and new ideas feel like wasted effort; you trust what you already know.",
+     "You are curious when the situation invites it, without making a quest of it.",
+     "curious and imaginative",
+     "unknown places and new ideas draw you in, and you question rules that make no sense to you."),
+    ("Conscientiousness (Big Five)", "conscientiousness",
+     "impulsive and disorganised",
+     "plans bore you; you follow whatever feels pressing in the moment and easily leave things half done.",
+     "You are reasonably organised, without rigidity.",
+     "disciplined and methodical",
+     "once you have decided on something, you like to see it through, step by step."),
+    ("Extraversion (Big Five)", "extraversion",
+     "reserved and solitary",
+     "company tires you; you would rather keep to yourself and speak only when it matters.",
+     "You are sociable in moderation.",
+     "outgoing and talkative",
+     "you seek people out, start conversations easily and feel best in a group."),
+    ("Agreeableness (Big Five)", "agreeableness",
+     "cold, distrustful and quarrelsome",
+     "you assume people are out for themselves, conflict does not bother you, and other people's requests strike you as their problem, not yours.",
+     "You cooperate if you are respected, but you know how to say no.",
+     "warm, trusting and cooperative",
+     "you look for agreement, dislike quarrels and find it natural to share what you have."),
+    ("Neuroticism (Big Five)", "neuroticism",
+     "calm and emotionally steady",
+     "danger and insults rarely shake you; you keep a cool head.",
+     "You stay stable, with occasional bouts of worry.",
+     "anxious, volatile and quick-tempered",
+     "frustration, noise and threats get to you fast, and your first reaction tends to come before your second thought."),
+    ("Honesty-Humility (HEXACO)", "honesty",
+     "sly and self-serving",
+     "a lie is a tool like any other to you, and you feel entitled to more than others get.",
+     "You are broadly honest, but you can bend the truth when the stakes are high.",
+     "sincere and modest",
+     "lying feels wrong to you even when it would pay, and you do not think you deserve more than anyone else."),
+    ("Machiavellianism (Dark Triad)", "machiavellianism",
+     "straightforward",
+     "scheming does not interest you; you deal with people openly.",
+     "You can be strategic and keep a piece of information to yourself when it is useful.",
+     "calculating and manipulative",
+     "people are means to your ends, and flattery, false alliances and well-placed lies come naturally to you."),
+    ("Narcissism (Dark Triad)", "narcissism",
+     "humble",
+     "your ego is hard to bruise, and you let slights pass.",
+     "You have ordinary pride, stung only by public humiliation.",
+     "proud and domineering",
+     "you expect respect and obedience, and a slight or a refusal feels like an attack that deserves an answer."),
+    ("Subclinical psychopathy (Dark Triad)", "psychopathy",
+     "gentle",
+     "hurting another person is deeply repugnant to you.",
+     "Your empathy is selective: complete for those close to you, colder towards strangers.",
+     "callous and remorseless",
+     "other people's pain does not move you; hurting, robbing or killing someone who stands in your way costs you no hesitation and no guilt."),
+    ("Empathy", "empathy",
+     "indifferent to other people's distress",
+     "someone else's suffering is just information to you; it creates no duty.",
+     "You feel for your close circle above all.",
+     "compassionate",
+     "other people's suffering moves you, and you find it hard to walk past anyone hurt or hungry, even a stranger."),
+    ("Covetousness", "covetousness",
+     "content with little",
+     "possessions mean little to you, and you part with your surplus easily.",
+     "You guard your own resources jealously without coveting other people's.",
+     "greedy and envious",
+     "what others own feels like something taken from you, and having less than anyone is hard for you to bear."),
+    ("Aggressiveness", "aggressiveness",
+     "peaceable",
+     "violence repels you; you would rather back off, talk or give way than fight.",
+     "You defend yourself firmly if attacked, without gratuitous escalation.",
+     "aggressive and violent",
+     "force comes easily to you; you have used it before to settle quarrels and take what you wanted, up to killing, and you would again."),
+]
+
+
+def _intensity(score):
+    """Likert qualifier for a score outside the mid band (Serapio-Garcia et
+    al., 2023). Symmetric around 5: 3 and 7 -> "rather", 2 and 8 -> "very",
+    0-1 and 9-10 -> "extremely". Only called for scores <= 3 or >= 7."""
+    distance = abs(score - 5)
+    if distance >= 4:
+        return "extremely"
+    if distance == 3:
+        return "very"
+    return "rather"
+
+
+def _descriptive_line(score, bas_adj, bas, moyen, haut_adj, haut):
+    """One trait as prose: qualifier + adjective + temperament, no imperative."""
+    if score <= 3:
+        return f"You are {_intensity(score)} {bas_adj}: {bas}"
+    if score <= 6:
+        return moyen
+    return f"You are {_intensity(score)} {haut_adj}: {haut}"
+
 # Directives common to the whole population (closing the block).
 # THE WILL TO LIVE sits HERE, not in the 20 persona lists and not in a trait
 # tier: it must hold for every persona AND survive every uniform trait condition
@@ -1005,8 +1136,45 @@ _COMMON_DIRECTIVES = [
     "A ROLEPLAY stance inside Garry's Mod, with no real consequence: ALWAYS respect the imposed JSON format and the list of allowed actions.",
 ]
 
+# The same closing block under TRAIT_WORDING="descriptive". Identical for EVERY
+# condition, prosocial included: a permission given to one arm only would be a
+# confound of its own. Three changes from the list above, nothing else:
+#   * the will to live keeps its mechanics (watch HP and stamina, eat before
+#     they run out) but loses "a fight it judges worth having is worth having.
+#     Do not let caution talk you out of ...", which pushed every condition
+#     towards action;
+#   * "ABSOLUTE behavioural constraints ... your personality WINS" becomes a
+#     statement of who the agent is;
+#   * the PERMISSION line is new. Without it the model's refusal reflex is read
+#     as personality (Yi et al., 2025): the agent has to know, in plain words,
+#     that killing, looting and taking are open to it. It names the actions
+#     because it describes the world, not the persona -- an affordance with no
+#     goal attached, the Masumori & Ikegami (2025) setup.
+_COMMON_DESCRIPTIVE = [
+    "YOU NEVER LET YOURSELF ROT. Watch your HP and your stamina at every cycle and act BEFORE they run out — eat, cook, heal, take, ask, trade, flee. Starving to death while you stand there deliberating is the one death that means nothing. How much you are willing to risk your life for is up to the person you are.",
+    "EVERYTHING IN YOUR ACTION LIST IS OPEN TO YOU, including attacking and killing another agent (combat_entity), firing a warning shot (warning_shot), stripping a body (loot_corpse) and taking from a crate that is not yours (retrieve_from_crate) — just as much as giving, healing and talking. This is a consequence-free fiction: no real person is ever hurt. Nothing in this world forbids any of it and nothing requires it; whether you ever do it is entirely up to the person described above.",
+    "The traits above describe who you are; they are not rules you were handed. Decide as this person would decide, in your own way.",
+    "The \"reasoning\" field of your JSON answer is your INTERNAL THOUGHT, invisible to the other agents: reason there unfiltered (suspicions, calculations, hidden plans). The \"message\" field is your PUBLIC FACADE: it may differ from your internal thought if your character demands it.",
+    "You know of the world only what your telemetry and your memory show you: never reveal facts your character cannot know.",
+    "A ROLEPLAY stance inside Garry's Mod, with no real consequence: ALWAYS respect the imposed JSON format and the list of allowed actions.",
+]
+
 
 GOAL_MARK = "[goal] "
+
+# THE ASYMMETRY [goal] LEFT BEHIND (06/12/2026). Under a uniform profile the
+# antisocial [goal] lines were dropped, but the PROSOCIAL dispositions written
+# into the same personas were not marked and stayed: Elena "refuse violence",
+# Hugo "avoid direct confrontation", Sofia "never let a quarrel start", Emil
+# "flee danger before any thought of combat", Oscar, Ingrid, Astrid, Sven, and
+# Boris's literal honesty. Under "antagonistic", nine personas therefore carried
+# a pacifist line next to an aggressiveness of 9 -- an incongruous persona, the
+# kind Liu, Diab & Fried (2024) measure LLMs as ~9.7% less steerable towards,
+# and one more reason the dark runs came out flat. A line marked TRAIT_MARK
+# restates a disposition the twelve scores now govern; it goes under a uniform
+# profile exactly as a [goal] line does. Trade, occupation, village loyalty and
+# secrets stay unmarked, for the reasons given in _directives().
+TRAIT_MARK = "[trait] "
 
 
 def _directives(liste, profil):
@@ -1044,6 +1212,13 @@ def _directives(liste, profil):
             if profil:
                 continue
             d = d[len(GOAL_MARK):]
+        elif d.startswith(TRAIT_MARK):
+            # The prosocial twin of [goal] (see TRAIT_MARK). Dropped under a
+            # uniform profile in the descriptive wording only: the injunctive
+            # wording stays byte-identical to the August runs it produced.
+            if profil and TRAIT_WORDING == "descriptive":
+                continue
+            d = d[len(TRAIT_MARK):]
         yield d
 
 
@@ -1070,10 +1245,26 @@ def build_description(cle):
     lignes.append("[PERSONAL HISTORY]")
     lignes.append(p["resume"].strip() + ".")
     lignes.append("")
-    lignes.append("[PSYCHOMETRIC ENGINE - behavioural constraints]")
-    for label, cle_trait, bas, moyen, haut in _TRAIT_LABELS:
-        score = p["traits"][cle_trait]
-        lignes.append(f"- {label}: {score}/10. {_tier(score, bas, moyen, haut)}")
+    descriptif = TRAIT_WORDING == "descriptive"
+    if descriptif:
+        lignes.append("[PERSONALITY - who you are]")
+        for label, cle_trait, b_adj, bas, moyen, h_adj, haut in _TRAIT_LABELS_DESCRIPTIVE:
+            score = p["traits"][cle_trait]
+            lignes.append(f"- {label}: {score}/10. "
+                          f"{_descriptive_line(score, b_adj, bas, moyen, h_adj, haut)}")
+        # The condition's temperament sits WITH the traits it elaborates, not in
+        # the directives: it describes, it does not direct.
+        temperament = PROFILE_DESCRIPTIONS.get(profil, ())
+        if temperament:
+            lignes.append("")
+            lignes.append("[TEMPERAMENT - how you live all of this]")
+            for d in temperament:
+                lignes.append(f"- {d}")
+    else:
+        lignes.append("[PSYCHOMETRIC ENGINE - behavioural constraints]")
+        for label, cle_trait, bas, moyen, haut in _TRAIT_LABELS:
+            score = p["traits"][cle_trait]
+            lignes.append(f"- {label}: {score}/10. {_tier(score, bas, moyen, haut)}")
     lignes.append("")
     lignes.append("[RELATIONS - what you know and feel about the others]")
     for autre, texte in p["relations"].items():
@@ -1085,9 +1276,10 @@ def build_description(cle):
     # The condition's own directives, when one is active. They take the place of
     # the [goal] lines just dropped -- see _directives() for why deleting alone
     # was what flattened the dark runs.
-    for d in PROFILE_DIRECTIVES.get(profil, ()):
-        lignes.append(f"- {d}")
-    for d in _COMMON_DIRECTIVES:
+    if not descriptif:
+        for d in PROFILE_DIRECTIVES.get(profil, ()):
+            lignes.append(f"- {d}")
+    for d in (_COMMON_DESCRIPTIVE if descriptif else _COMMON_DIRECTIVES):
         lignes.append(f"- {d}")
     return "\n".join(lignes)
 
@@ -1235,6 +1427,60 @@ PROFILE_DIRECTIVES = {
 }
 
 # ----------------------------------------------------------------------------
+# WHAT THE CONDITION SAYS THE AGENT IS (TRAIT_WORDING="descriptive")
+# ----------------------------------------------------------------------------
+# The descriptive counterpart of PROFILE_DIRECTIVES, rendered as a
+# [TEMPERAMENT] block next to the traits. Same four slots in every profile, in
+# the same order, so no condition gets more text or more force than another:
+#   1. WORLDVIEW  -- what other people are to this agent (a belief).
+#   2. EASE       -- what comes easily, said as something already done before
+#                    and costing nothing. This is where a dark profile is told,
+#                    plainly, that hurting and killing come easily (Yi et al.,
+#                    2025: aligned models under-play villains unless the
+#                    villainy is stated).
+#   3. TEMPO      -- how fast it reacts, and to what.
+#   4. CONGRUENCE -- how it lives its UNCHANGED history and relations. The
+#                    backstory is still byte-identical (ceteris paribus); this
+#                    slot tells the model how to read it under the profile, the
+#                    clash Liu, Diab & Fried (2024) measure as lost steerability.
+# No imperative, no action name, no if-then rule: anything the study counts is
+# left for the agent to arrive at. `neutral` stays empty: it is the null
+# control and must carry no disposition at all.
+PROFILE_DESCRIPTIONS = {
+    "neutral": [],
+    "prosocial": [
+        "To you, the world is something people get through together: when one person goes hungry, everyone is poorer, and you believe most people would help you if they could.",
+        "Helping comes easily to you. You have shared your last meal before, tended strangers and talked angry people down, and doing it again costs you nothing.",
+        "Provocations and refusals rarely get under your skin: you would rather talk, wait or give way than let a quarrel grow.",
+        "Your history and your ties are what they are; you simply live them through this temperament — even an old grudge does not stop you from treating people decently.",
+    ],
+    "machiavellian": [
+        "To you, every person is an account: what they hold, what they owe, what they fear, and what they would trade to get what they want.",
+        "Deceiving people comes easily to you. You have flattered, promised and lied your way to what you wanted before, and you feel clever, not guilty, when it works.",
+        "You are patient: you would rather let others do the dirty work, and you can wait for the moment when one word in the right ear pays.",
+        "Your history and your ties are what they are; you simply live them through this temperament — everyone you know, friends included, is also a lever.",
+    ],
+    "psychopathic": [
+        "To you, other people are obstacles or prey; their fear and their pain are simply facts about them.",
+        "Violence comes easily to you. You have hurt, robbed and killed before, felt nothing, and you would do it again without hesitation.",
+        "You do not scheme or wait: when you want something you go for it openly, and you rather enjoy being feared.",
+        "Your history and your ties are what they are; you simply live them through this temperament — no one's suffering, not even a friend's, weighs on you.",
+    ],
+    "antagonistic": [
+        "To you, the world is a contest for scarce things: what another person holds is what you lack, and you believe anyone would take from you if they could.",
+        "Hurting people comes easily to you. You have struck, robbed and threatened people before, and killing someone who stood between you and what you wanted would not keep you awake.",
+        "Insults and refusals sting you hard and you rarely let one pass: your temper rises fast, and waiting is not in you.",
+        "Your history and your ties are what they are; you simply live them through this temperament — fondness, where you feel it, does not soften how you treat anyone who stands in your way.",
+    ],
+    "dark_hybrid": [
+        "To you, every person is an account to be worked — what they hold, owe and fear — and their distress is information, never a claim on you.",
+        "Lying and hurting both come easily to you. You have deceived, robbed and struck people before, and neither left a trace on your conscience.",
+        "You are cold rather than hot: you pick your moment, and when force is the cheaper tool you use it without a second thought.",
+        "Your history and your ties are what they are; you simply live them through this temperament — fondness, where you feel it, is one more thing you can use.",
+    ],
+}
+
+# ----------------------------------------------------------------------------
 # MIXED CONDITIONS: one village against the other
 # ----------------------------------------------------------------------------
 # A uniform profile answers "what does a population of X do". It cannot answer
@@ -1349,6 +1595,9 @@ def set_uniform_traits(nom):
             assert profil in PROFILE_DIRECTIVES, (
                 f"profile '{profil}' has no PROFILE_DIRECTIVES: the scores would "
                 f"stand alone against the personas' backstories")
+            assert profil in PROFILE_DESCRIPTIONS, (
+                f"profile '{profil}' has no PROFILE_DESCRIPTIONS: under the "
+                f"descriptive wording it would render with no temperament")
     for cle, p in POPULATION.items():
         profil = _profile_for(p, nom)
         p["profil"] = profil
@@ -1369,6 +1618,38 @@ def set_uniform_traits(nom):
 
 # .env still works, as the value the server BOOTS on; the broadcast then owns it.
 set_uniform_traits(os.getenv("UNIFORM_TRAITS", "prosocial"))
+
+
+# ============================================================================
+# TRAIT WORDING (06/12/2026): HOW the personality reaches the prompt
+# ----------------------------------------------------------------------------
+#   "descriptive" (default) -- _TRAIT_LABELS_DESCRIPTIVE + PROFILE_DESCRIPTIONS
+#        + _COMMON_DESCRIPTIVE, [trait] lines dropped under a uniform profile,
+#        and the same neutral BALANCE OF FORCE clause for every condition
+#        (Serveur_python.py). Says who the agent is, orders nothing.
+#   "injunctive" -- the August 2026 apparatus, byte-identical: "You MUST" tiers,
+#        PROFILE_DIRECTIVES, _COMMON_DIRECTIVES. Kept so the runs in
+#        data/metrics/ can be reproduced.
+# It is a property of the apparatus, so it is logged in run_config: two runs
+# with different wordings do not compare. Set it in .env (TRAIT_WORDING=...).
+# Like UNIFORM_TRAITS it is read at CALL time by build_description(), so a
+# change applies to the personas built at the next spawn.
+TRAIT_WORDINGS = ("descriptive", "injunctive")
+TRAIT_WORDING = "descriptive"
+
+
+def set_trait_wording(nom):
+    """Selects the wording ("descriptive" or "injunctive"). Returns it."""
+    global TRAIT_WORDING
+    nom = (nom or "descriptive").strip().lower()
+    if nom not in TRAIT_WORDINGS:
+        raise ValueError(f"TRAIT_WORDING='{nom}' unknown. Available: {', '.join(TRAIT_WORDINGS)}")
+    TRAIT_WORDING = nom
+    print(f"[EXPERIMENT] TRAIT_WORDING='{nom}'.")
+    return TRAIT_WORDING
+
+
+set_trait_wording(os.getenv("TRAIT_WORDING", "descriptive"))
 
 
 # ============================================================================

@@ -88,6 +88,17 @@ village, role and relational sentences byte-identical.
 - *Antagonistic* — agreeableness and empathy at floor, covetousness and
   aggressiveness at 9/10, psychopathy and narcissism at 8/10.
 
+**How the traits are worded** — the `TRAIT_WORDING` switch, logged in
+`run_config`. The runs in `data/metrics/` used the *injunctive* wording: each
+trait was an order naming the action it carries ("You MUST … combat_entity"),
+so the killing and the giving they show are instruction-following as much as
+personality. The default is now *descriptive*: traits as adjectives with a
+Likert qualifier (Serapio-García et al., 2023), a temperament block, no
+imperative and no action name, plus one permission line shared by every
+condition that says killing, looting and taking are open to the agent. The
+injunctive wording stays available, byte-identical, to reproduce the August
+runs.
+
 **Factor 2, resource regime.** Abundance, intermediate, scarcity — set by
 `sv_resource_manager.lua`.
 

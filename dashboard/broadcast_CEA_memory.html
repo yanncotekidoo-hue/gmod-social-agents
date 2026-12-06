@@ -846,6 +846,12 @@
                 tiles += tile("Carried items", vit.items_portes,
                               "avg HP " + (vit.pv_moy != null ? vit.pv_moy : "—"), "");
             }
+            if (vit.faim_cumul != null) {
+                tiles += tile("Hunger", (vit.en_famine || 0) + " starving",
+                              "HP lost: " + vit.faim_cumul + " hunger · " + (vit.epuisement_cumul || 0) +
+                              " exhaustion · " + (vit.violence_subie_cumul || 0) + " blows",
+                              vit.en_famine > 0 ? "t-red" : "");
+            }
             for (const [tier, a] of Object.entries(m.appels || {})) {
                 tiles += tile(tier + " calls", a.n,
                               a.par_min + "/min · " + a.latence_moy + "s avg · ~" + a.ktokens_in_approx + "k tok in", "t-purple");

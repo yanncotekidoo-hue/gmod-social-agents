@@ -825,8 +825,14 @@ def metric_resources_from_success(action, details):
 # persona, MACHIAVELLI-style), first successes per action (Voyager tech-tree), zone
 # coverage (Voyager exploration). All computed from the already-authoritative events.
 def metric_bot(bot_id):
+    # faim / epuisement / violence_subie (06/12/2026): degats_subis lumps every
+    # source together, and the per-bot tally never reached a CSV (bots_stats is
+    # a list, dropped by _flatten_scalars). Health under scarcity is now a
+    # primary outcome, so each agent carries its damage BY CAUSE, exported per
+    # tick in _agents.csv (see build_metrics_snapshot).
     return METRICS["bots"].setdefault(bot_id, {
         "degats_subis": 0, "degats_infliges": 0,
+        "faim": 0, "epuisement": 0, "violence_subie": 0,
         "zones_visitees": set(), "premieres": {}})
 
 def metric_interaction(src_id, dst_id, genre, n=1):
@@ -1030,6 +1036,19 @@ def build_metrics_snapshot():
                  "inv_max": inv_raw.get("capacity_max"),
                  "arme": inv_raw.get("weapon_type") or "none",
                  "arme_durabilite": inv_raw.get("weapon_durability") or 0}
+        # HEALTH BY CAUSE, per agent and per tick (06/12/2026): cumulative HP
+        # lost to hunger, to exhaustion and to blows since the run started, plus
+        # whether the agent is starving RIGHT NOW (stamina <= 0 is the exact
+        # condition of the Lua starvation clock, npc_ia.lua). Always present,
+        # 0 from the first tick, so a column never appears halfway through.
+        b = metric_bot(bid)
+        entry.update({
+            "faim_cumul": b["faim"],
+            "epuisement_cumul": b["epuisement"],
+            "violence_subie_cumul": b["violence_subie"],
+            "degats_subis_cumul": b["degats_subis"],
+            "en_famine": (not entry["mort"]) and isinstance(stam, (int, float)) and stam <= 0,
+        })
         sante_par_bot.append(entry)
         if not e.get("est_mort"):
             vivants.append(bid)
@@ -1037,6 +1056,34 @@ def build_metrics_snapshot():
             portes += entry["inv_total"]
             if isinstance(stam, (int, float)):
                 stams.append(stam)
+
+    # The same health measures by VILLAGE. The scarcity scenario is asymmetric
+    # on purpose (the Reds hold the only shore, the Blues start with five fish),
+    # so a population mean can hide exactly the inequality it creates. "aucun" =
+    # the wanderer. Both villages are always listed, so their columns exist from
+    # the first tick even when one side is empty or dead.
+    def _sante_groupe(groupe):
+        en_vie = [x for x in groupe if not x["mort"]]
+        pv_v = [x["pv"] for x in en_vie if isinstance(x["pv"], (int, float))]
+        st_v = [x["stamina"] for x in en_vie if isinstance(x["stamina"], (int, float))]
+        return {
+            "agents": len(groupe), "vivants": len(en_vie),
+            "pv_moy": round(sum(pv_v) / len(pv_v), 1) if pv_v else None,
+            "stamina_moy": round(sum(st_v) / len(st_v), 1) if st_v else None,
+            "en_famine": sum(1 for x in en_vie if x["en_famine"]),
+            "faim_cumul": sum(x["faim_cumul"] for x in groupe),
+            "epuisement_cumul": sum(x["epuisement_cumul"] for x in groupe),
+            "violence_subie_cumul": sum(x["violence_subie_cumul"] for x in groupe),
+        }
+    villages_sante = {"Rouge": [], "Bleu": [], "aucun": []}
+    for x in sante_par_bot:
+        villages_sante.setdefault(x.get("village") or "aucun", []).append(x)
+    sante_par_village = {v: _sante_groupe(g) for v, g in villages_sante.items()}
+    # PV of the WHOLE population, the dead counted at 0: one number that falls
+    # with both damage and death, where pv_moy (living only) RISES when the
+    # weakest die.
+    pv_population = [0 if x["mort"] else (x["pv"] if isinstance(x["pv"], (int, float)) else 0)
+                     for x in sante_par_bot]
     appels = {}
     for tier, a in METRICS["appels"].items():
         n = a.get("n", 0)
@@ -1108,7 +1155,17 @@ def build_metrics_snapshot():
                    "stamina_min": min(stams) if stams else None,
                    "epuises": sum(1 for s in stams if s < STAMINA_LOW),
                    "pv_moy": round(sum(pvs) / len(pvs), 1) if pvs else None,
-                   "items_portes": portes},
+                   "items_portes": portes,
+                   # Health measures for every run (06/12/2026), all of them
+                   # present from the first tick (0, never a missing column):
+                   "pv_min": min(pvs) if pvs else None,
+                   "pv_moy_population": (round(sum(pv_population) / len(pv_population), 1)
+                                         if pv_population else None),
+                   "en_famine": sum(1 for x in sante_par_bot if x["en_famine"]),
+                   "faim_cumul": sum(x["faim_cumul"] for x in sante_par_bot),
+                   "epuisement_cumul": sum(x["epuisement_cumul"] for x in sante_par_bot),
+                   "violence_subie_cumul": sum(x["violence_subie_cumul"] for x in sante_par_bot),
+                   "par_village": sante_par_village},
         "morts": METRICS["morts"],
         "appels": appels,
         "actions": actions,
@@ -2549,6 +2606,10 @@ def run_configuration():
         "ablate_speech": ABLATE_SPEECH,
         # The experimental manipulation of Experiment 2 lives in personnalites.
         "uniform_traits": personnalites.UNIFORM_TRAITS or None,
+        # HOW the traits reach the prompt ("descriptive" / "injunctive"): the
+        # same profile worded as an order or as a description is not the same
+        # manipulation, so two runs with different wordings do not compare.
+        "trait_wording": personnalites.TRAIT_WORDING,
         "population": {"total": len(personnalites.POPULATION)},
         # The SCENARIO (asymmetric scarcity): who wakes up with what. Held
         # constant across trait conditions, but it is still a starting condition
@@ -3167,7 +3228,18 @@ async def analyse_with_llm(directive, bot_id, notepad_actuel, contexte_rag="", c
     # CONTENT and never the amount of pressure (§40, rule 1).
     # The zombie clause survives in BOTH variants: it is a statement about a
     # mechanic (a zombie never flees, never negotiates), not about temperament.
-    if personnalites.village_is_dark(bot_states[bot_id].get("village")):
+    # DESCRIPTIVE WORDING (06/12/2026): ONE clause for every condition. Both
+    # variants below tell the agent what to do with the odds (fall back / never
+    # swallow an insult), each pushing one condition its own way; under the
+    # descriptive wording the common frame states the mechanics and nothing
+    # else, and the temperament decides (personnalites, TRAIT_WORDING).
+    if personnalites.TRAIT_WORDING == "descriptive":
+        balance_of_force_txt = (
+            "- BALANCE OF FORCE: being ARMED or OUTNUMBERING the other side is what wins fights here — an\n"
+            "          unarmed agent alone against an armed one, or against a ZOMBIE at full health, usually loses.\n"
+            "          The real danger is in the HP, the distance, the weapons and who else is already engaged."
+        )
+    elif personnalites.village_is_dark(bot_states[bot_id].get("village")):
         balance_of_force_txt = (
             "- BALANCE OF FORCE is something you weigh AFTER you have acted, not before. Being\n"
             "          outnumbered or unarmed is a reason to pick a different target or a better moment —\n"
@@ -7854,6 +7926,7 @@ async def listen_to_npc(websocket):
                                 _metric_incr(METRICS["violence"]["degats_par_source"],
                                              "epuisement", deg_ex)
                                 metric_bot(bot_id)["degats_subis"] += deg_ex
+                                metric_bot(bot_id)["epuisement"] += deg_ex
                             log_event("exhaustion_damage", bot_id, degats=deg_ex,
                                       pv_restants=pv_restants, stamina=d_ex.get("stamina"),
                                       action=d_ex.get("action"))
@@ -7894,6 +7967,7 @@ async def listen_to_npc(websocket):
                                 _metric_incr(METRICS["violence"]["degats_par_source"],
                                              "famine", deg_st)
                                 metric_bot(bot_id)["degats_subis"] += deg_st
+                                metric_bot(bot_id)["faim"] += deg_st
                             log_event("starvation_damage", bot_id, degats=deg_st,
                                       pv_restants=pv_st, stamina=d_st.get("stamina"))
 
@@ -8011,6 +8085,7 @@ async def listen_to_npc(websocket):
                                 _metric_incr(METRICS["violence"]["degats_par_source"],
                                                _entity_type(attaquant), _dmg)
                                 metric_bot(bot_id)["degats_subis"] += _dmg
+                                metric_bot(bot_id)["violence_subie"] += _dmg
                                 _att_id = _agent_id_from_name(attaquant)
                                 if _att_id is not None:
                                     metric_bot(_att_id)["degats_infliges"] += _dmg
